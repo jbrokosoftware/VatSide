@@ -49,8 +49,9 @@ Commit messages start with what they are: `fix:`, `feat:`, `docs:` or `test:`.
 
 ### What happens next
 
-One person looks after this project in their spare time, so an answer can take a while. You may
-be asked for changes. A pull request can also be declined, for example because it is hard to
+One person looks after this project in their spare time, so an answer can take a while. Every
+change needs the owner's approval before it goes into `main`, and new commits after an approval
+need a new one. You may be asked for changes. A pull request can also be declined, for example because it is hard to
 test without the printer, or makes the app harder to look after. That is not about you.
 
 ## License of contributions
