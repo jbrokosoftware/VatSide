@@ -8,7 +8,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { decide, HOLD_MS, KEEP_MS, PrintQueue } from '../src/queue.js';
+import { decide, KEEP_MS, PrintQueue } from '../src/queue.js';
 
 const T0 = 1_800_000_000_000;
 const green = {
@@ -16,8 +16,8 @@ const green = {
   lastPrint: { id: 'old' }, readiness: { basis: 'now', level: 'good', celsius: 25.2 },
 };
 const cold = { ...green, readiness: { basis: 'now', level: 'careful', celsius: 23 } };
-const entry = { file: 'a.goo', at: T0, lastPrint: 'old', greenSince: T0 };
-const act = (state, now = T0 + HOLD_MS) => decide(entry, { ...green, ...state }, now).action;
+const entry = { file: 'a.goo', at: T0, lastPrint: 'old' };
+const act = (state, now = T0) => decide(entry, { ...green, ...state }, now).action;
 
 async function withQueue(run, start = async () => {}) {
   const directory = await mkdtemp(join(tmpdir(), 'vatside-'));
@@ -40,7 +40,6 @@ async function withQueue(run, start = async () => {}) {
 
 test('starts only in a green room, on an idle printer that is known to be ready', () => {
   assert.equal(act({}), 'start');
-  assert.equal(act({}, T0 + HOLD_MS - 1), 'hold');
   assert.equal(act(cold), 'wait');
   // A warm sensor after a print, or a reading from before one, is not the room.
   assert.equal(act({ readiness: { basis: 'none', level: 'unknown' } }), 'wait');
@@ -59,35 +58,30 @@ test('gives up when the plate may not be empty any more, or after a day', () => 
   assert.equal(act({ connected: false }, T0 + KEEP_MS), 'cancel');
 });
 
-test('starts once, after the room has stayed green', () => withQueue(async ({ make, started, told }) => {
+test('starts at the first green reading, and only once', () => withQueue(async ({ make, started, told }) => {
   const queue = await make();
   await queue.add('a.goo', cold, T0);
   await queue.observe(cold, T0);
-  await queue.observe(green, T0 + 1_000);
-  assert.equal(queue.summary.waiting.startsAt, T0 + 1_000 + HOLD_MS);
-  await queue.observe(cold, T0 + 60_000); // A short warm spell starts the wait again.
-  assert.equal(queue.summary.waiting.startsAt, null);
-  await queue.observe(green, T0 + 120_000);
-  await queue.observe(green, T0 + HOLD_MS + 1_000);
+  await queue.observe(cold, T0 + 60_000);
   assert.deepEqual(started, []);
 
-  const due = T0 + 120_000 + HOLD_MS;
-  await Promise.all([queue.observe(green, due), queue.observe(green, due), queue.observe(green, due)]);
-  await queue.observe(green, due + 1_000);
+  const now = T0 + 61_000;
+  await Promise.all([queue.observe(green, now), queue.observe(green, now), queue.observe(green, now)]);
+  await queue.observe(green, now + 1_000);
   assert.deepEqual(started, ['a.goo']);
   assert.deepEqual(told, ['started']);
   assert.deepEqual(queue.summary, { waiting: null, notice: null });
 }));
 
-test('survives a restart, and starts the wait for green again', () => withQueue(async ({ make, started }) => {
+test('survives a restart, and still waits for green', () => withQueue(async ({ make, started }) => {
   const queue = await make();
-  await queue.add('a.goo', green, T0);
-  await queue.observe(green, T0);
+  await queue.add('a.goo', cold, T0);
+  await queue.observe(cold, T0);
   const later = await make();
   assert.equal(later.summary.waiting.file, 'a.goo');
-  await later.observe(green, T0 + HOLD_MS);
+  await later.observe(cold, T0 + 1_000);
   assert.deepEqual(started, []);
-  await later.observe(green, T0 + 2 * HOLD_MS);
+  await later.observe(green, T0 + 2_000);
   assert.deepEqual(started, ['a.goo']);
   assert.equal((await make()).summary.waiting, null);
 }));
@@ -96,8 +90,7 @@ test('says why a print did not start, and never tries it twice', () => withQueue
   const queue = await make();
   await queue.add('a.goo', green, T0);
   await queue.observe(green, T0);
-  await queue.observe(green, T0 + HOLD_MS);
-  await queue.observe(green, T0 + 2 * HOLD_MS);
+  await queue.observe(green, T0 + 1_000);
   assert.deepEqual(started, ['a.goo']);
   assert.deepEqual(told, ['The printer is busy.']);
   assert.equal((await make()).summary.notice.reason, 'The printer is busy.');

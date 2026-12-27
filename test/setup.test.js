@@ -77,6 +77,28 @@ async function withTwo(run) {
 }
 const exists = (path) => access(path).then(() => true, () => false);
 
+test('a print for green starts right away in a green room, and otherwise when it turns green', () => withTwo(async ({ demos, addresses, start }) => {
+  const [mars, saturn] = demos;
+  const starts = (demo) => demo.commands.filter(([command]) => command === 128).length;
+  saturn.temperature = 18;
+  const app = await start({ PRINTER_IP: addresses.join() });
+  const { printers: [warm, cold] } = await app.get('/api/printers');
+  const order = async ({ id }) => {
+    await app.until((state) => state.can?.start && state.historyKnown && state.readiness.basis === 'now', id);
+    const { files } = await app.get(`/api/files?printer=${id}`);
+    return app.post(`/api/print/start?printer=${id}`, { file: files[0].name, plateClear: true, when: 'green' });
+  };
+
+  assert.deepEqual(await order(warm), [200, { ok: true, waiting: false }]);
+  assert.equal(starts(mars), 1);
+
+  assert.deepEqual(await order(cold), [200, { ok: true, waiting: true }]);
+  assert.equal(starts(saturn), 0);
+  saturn.temperature = 25.8;
+  await app.until((state) => state.active, cold.id);
+  assert.equal(starts(saturn), 1);
+}));
+
 test('starts without a printer, finds two, and keeps them apart', () => withTwo(async ({ directory, demos, addresses, start }) => {
   let app = await start();
   assert.equal((await app.get('/api/state')).address, null);

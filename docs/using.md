@@ -115,8 +115,9 @@ when the printer is ready: plate on, empty and clean, enough clean resin, cover 
 Then choose one:
 
 - **Now**, at any temperature. The dialog says when the room is too cold.
-- **When the temperature is green.** The print waits on the Live tab, where it can be
-  cancelled. It starts after the room has been green for 5 minutes without a break.
+- **When the temperature is green.** If it is green already, the print starts right away. If
+  not, it waits on the Live tab, where it can be cancelled, and starts as soon as the room
+  turns green.
 
 A waiting print:
 

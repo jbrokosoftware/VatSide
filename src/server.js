@@ -12,6 +12,7 @@ import { checkPrinter, findPrinters } from './finder.js';
 import { Fleet } from './fleet.js';
 import { Machine } from './machine.js';
 import { Pin } from './pin.js';
+import { isGreen } from './queue.js';
 import { Region } from './region.js';
 import { Refusal } from './refusal.js';
 import { DEFAULTS } from './settings.js';
@@ -270,7 +271,7 @@ async function testAlerts(req, res) {
   sendJson(res, 200, { ok: true });
 }
 
-/** `when` is `now`, or `green` to wait until the room is warm enough. */
+/** `when` is `now`, or `green` to wait for the temperature. In a green room there is nothing to wait for. */
 const startPrint = ({ printer, files: printFiles, queue }, req, res) => applyChange(req, res, async ({ file, when = 'now', plateClear, pin: code }) => {
   if (!['now', 'green'].includes(when)) throw new RangeError('when must be now or green');
   if (plateClear !== true) throw new RangeError('Confirm that the plate is empty first');
@@ -283,8 +284,9 @@ const startPrint = ({ printer, files: printFiles, queue }, req, res) => applyCha
   });
   const state = printer.state;
   if (!state.can?.start) throw new Refusal('The printer cannot start a print right now');
-  if (when === 'green') {
-    if (state.error) throw new Refusal('The printer reports a problem. Fix that first');
+  if (when === 'green' && state.error) throw new Refusal('The printer reports a problem. Fix that first');
+  const wait = when === 'green' && !isGreen(state);
+  if (wait) {
     // The queue has to know the last print, to notice when there is a newer one.
     if (!state.historyKnown || (state.job && !state.lastPrint)) {
       throw new Refusal('The printer is still saving its last print. Try again in a minute');
@@ -295,7 +297,7 @@ const startPrint = ({ printer, files: printFiles, queue }, req, res) => applyCha
     await printer.startPrint(name);
     console.log('command: start');
   }
-  return { ok: true, waiting: when === 'green' };
+  return { ok: true, waiting: wait };
 });
 
 const clearQueue = ({ queue }, req, res) => applyChange(req, res, async () => {
