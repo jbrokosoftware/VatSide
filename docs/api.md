@@ -1,0 +1,90 @@
+# HTTP API
+
+Everything is JSON unless noted. Temperatures are in °C and times are milliseconds
+since 1970. Errors look like `{ "error": "message" }`.
+
+## Which printer
+
+`GET /api/printers` lists the printers with their `id`. Add `?printer=ID` to any request in the
+second table. Without it, a `GET` is about the first printer. A `POST` is too if there is only
+one, and is refused with 400 if there are several, so a script can never stop the wrong print.
+An `id` that is not set up any more gives 404.
+
+## The app
+
+| Method and path | Returns |
+|---|---|
+| `GET /api/printers` | `printers`, in the order of the tabs: `id`, `name`, `address`, `connected`, `phase`, `percent` (null when not printing) and `problem` |
+| `POST /api/printers` | Adds the printer at `address`, with an optional `name`, if one answers there. Returns it like the list does. Refused when `PRINTER_IP` is set |
+| `POST /api/printers/find` | Searches the network for about 4 seconds. `printers`, a list of `address`, `name`, `model` and `support` (`tested`, `expected`, `unknown` or `filament`) |
+| `POST /api/region` | Saves `timeZone`, such as `Europe/Berlin`, and `currency`, such as `EUR`. Anything left out is kept |
+| `POST /api/alerts` | Saves `webhook`, `discordId` (text, not a number), `offlineMinutes` and `events` (`finished`, `failed`, `stopped`, `paused`, `ready`, `queued` and `offline`, each true or false). Anything left out is kept. Send `null` to remove `webhook` or `discordId` |
+| `POST /api/alerts/test` | Sends a test message with `webhook` and `discordId`, or with the saved ones if they are left out |
+| `POST /api/pin` | Sets the PIN to `next`, or removes it with `null`. Needs `current` if there is one |
+| `GET /healthz` | `{ "ok": true }` when the server is running, even if the printers are off |
+
+## One printer
+
+| Method and path | Returns |
+|---|---|
+| `GET /api/state` | Current state, with its `id` and `name` |
+| `GET /api/events` | The same state as server-sent events, plus `printers` (as in the list), `queue` (`waiting` and `notice`, or null), `upload`, `readOnly`, `timeZone`, `currency`, `alerts` (`configured`, `offlineMinutes`, `discordId`, `events`), `pinSet` and `printersFixed`. Sent on connect and on every change. If the printer has been removed, it is about the first one: compare the `id` |
+| `POST /api/printer` | Changes its `name` (`null` for the printer's own) or its `address`. Anything left out is kept. A new address is refused when `PRINTER_IP` is set |
+| `POST /api/printer/remove` | Removes it from the app, and **deletes its temperature history and limits** |
+| `GET /api/temperature?days=N` | `points`, a list of `[time, average, lowest, highest, kind]` for the last `N` days (1 if left out), and `stepMs`, the time each point covers. `kind` is 0 while the UV light is at work, 1 for a room reading and 2 while the light cools down. Up to a day has every reading, one a minute |
+| `GET /api/history` | `tasks` (newest first) and `totals` |
+| `GET /api/settings` | `current` and `defaults` |
+| `POST /api/settings` | Saves all five limits: `redBelow`, `greenFrom`, `greenTo`, `redAbove`, `sensorOffset` |
+| `GET /api/camera/frame?after=N` | Next JPEG after frame `N`, with its number in `X-Frame-Number`. 204 if none arrives within 15 seconds. Asking turns the camera on |
+| `GET /api/layer` | PNG of the current layer, or 202 with `progress` (0 to 1) while the print file is being copied |
+| `GET /api/shape` | The current print in 3D: one byte per cube, 0 to 255 for how full it is, row by row from the plate up. `X-Shape` has the layout as JSON. 202 with `stage` (`copying` or `building`) and `progress` until it is ready |
+| `GET /api/tasks/{id}/thumbnail` | BMP picture of a past print |
+| `GET /api/tasks/{id}/timelapse` | MP4 video, with range requests for seeking |
+| `GET /api/files` | `files` on the printer, newest first, with what the slicer noted: `layers`, `estimatedMs`, `resinMl` and more |
+| `GET /api/files/preview?name=F` | PNG picture of a file |
+| `POST /api/files?name=F` | Sends a `.goo` file to the printer. The body is the file, with `Content-Type: application/octet-stream`. For a file in pieces, add `size` (of the whole file) and `offset` to each. It answers when the printer has the file |
+| `POST /api/print/start` | **Starts a real print.** `file`, `plateClear` (must be true: you checked the plate), `when` (`now`, or `green` to wait for the temperature) and `pin` if one is set. Just after an upload the printer is busy, so this can take up to a minute |
+| `POST /api/print/unqueue` | Cancels the waiting print, or clears the notice about it |
+| `POST /api/print/pause`, `/resume`, `/stop` | `{ "ok": true }`. **These act on the real printer at once.** Only the page asks for confirmation |
+| `GET /api/report` | What the printer sends, without names, addresses and IDs, for bug reports |
+
+Other `POST` requests need `Content-Type: application/json`. They return 403 from another
+website, when `READ_ONLY` is on or for a wrong PIN, 409 when it cannot be done now, and
+429 after too many wrong PINs.
+
+Try it safely against the demo printers first: `npm run demo`.
+
+## Examples
+
+To upload to one of several printers:
+
+```bash
+curl -H 'Content-Type: application/octet-stream' --data-binary @model.goo \
+  'http://localhost:8420/api/files?name=model.goo&printer=ID'
+```
+
+To read the state:
+
+```bash
+curl http://localhost:8420/api/state
+```
+
+```json
+{
+  "id": "first",
+  "name": "Mars 5 Ultra",
+  "connected": true,
+  "phase": "idle",
+  "active": false,
+  "can": { "pause": false, "resume": false, "stop": false },
+  "job": null,
+  "temperature": { "led": 25.4, "vat": null, "chamber": null },
+  "readiness": {
+    "level": "good", "cause": null, "basis": "now", "celsius": 25.4,
+    "preferred": [25, 30], "limits": [20, 35]
+  }
+}
+```
+
+The example is shortened. The full reply also has printer details, film use and
+errors.

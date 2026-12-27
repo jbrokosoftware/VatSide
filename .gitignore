@@ -1,0 +1,7 @@
+node_modules/
+data/
+.env
+# Added by scripts/assets.sh
+public/*.woff2
+public/*.png
+public/*-LICENSE.txt

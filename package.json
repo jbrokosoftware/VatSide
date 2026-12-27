@@ -1,0 +1,29 @@
+{
+  "name": "vatside",
+  "version": "1.0.0",
+  "description": "Self-hosted web app for Elegoo resin printers: live camera, 3D view of the print, temperature check, uploads and notifications.",
+  "keywords": [
+    "elegoo",
+    "resin-printer",
+    "3d-printing",
+    "msla",
+    "sdcp",
+    "mars-5-ultra",
+    "saturn-4-ultra",
+    "goo",
+    "self-hosted"
+  ],
+  "homepage": "https://github.com/jbrokosoftware/VatSide",
+  "repository": "github:jbrokosoftware/VatSide",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "demo": "node demo/index.js",
+    "test": "node --test"
+  },
+  "license": "PolyForm-Noncommercial-1.0.0"
+}
