@@ -216,10 +216,19 @@ try a change without a printer, and what will not be accepted.
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE.md). You may use, change and share VatSide for free
-for anything noncommercial, such as your own prints. Keep the license, and the
-`Required Notice:` lines in the files, with every copy. **Selling it, or using it in a product or a business, needs permission first:**
-[open an issue](https://github.com/jbrokosoftware/VatSide/issues) and ask.
+**Hobby use is free**, under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). You may use,
+change and share VatSide for anything noncommercial, such as printing for yourself. Keep the
+license, and the `Required Notice:` lines in the files, with every copy.
+
+**Using it to make money needs a paid license first.** That includes:
+
+- printing things you sell, also in a small shop or on a site like Etsy
+- using it in a print service or any other business
+- selling it, or building it or parts of it into a product or service
+
+Write to [jbrokosoftware@gmail.com](mailto:jbrokosoftware@gmail.com?subject=VatSide%20commercial%20license)
+and say what you want to use it for, and with how many printers. You get the terms and the price
+by email, and a written license for your business.
 
 The source is public, but because of that limit this is "source available", not "open source"
 as the Open Source Initiative defines it.
