@@ -1,6 +1,6 @@
 # How it works
 
-JavaScript on Node.js 22 with no npm dependencies. ffmpeg decodes the camera. The
+JavaScript on Node.js 22 or newer with no npm dependencies. ffmpeg decodes the camera. The
 page is plain HTML, CSS and JavaScript modules, with no build step.
 
 ```

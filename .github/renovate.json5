@@ -1,0 +1,15 @@
+// Renovate opens a pull request when something VatSide is built on has a new version.
+// The owner approves each one: nothing here merges by itself.
+{
+  $schema: 'https://docs.renovatebot.com/renovate-schema.json',
+  extends: [
+    // Node.js: only its long-term versions.
+    'config:recommended',
+    // Actions stay on an exact commit, so nobody can swap the code behind a version number.
+    'helpers:pinGitHubActionDigests',
+    ':semanticCommits',
+    // Keeps the Issues page for people.
+    ':disableDependencyDashboard',
+  ],
+  labels: ['dependencies'],
+}

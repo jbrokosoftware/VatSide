@@ -49,6 +49,9 @@ Commit messages start with what they are: `fix:`, `feat:`, `docs:` or `test:`.
 
 ### What happens next
 
+GitHub runs the tests and builds the image for every pull request. On your first ones, that starts
+after the owner allows it. Renovate opens the pull requests for new versions of Node.js.
+
 One person looks after this project in their spare time, so an answer can take a while. Every
 change needs the owner's approval before it goes into `main`, and new commits after an approval
 need a new one. You may be asked for changes. A pull request can also be declined, for example because it is hard to
