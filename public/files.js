@@ -32,7 +32,11 @@ export function renderFiles(next) {
   state = next;
   $('upload').hidden = state.readOnly;
   $('upload').disabled = uploading || !state.can?.start || Boolean(state.upload);
+  setText($('files-note'), state.active && !state.readOnly
+    ? 'The printer is printing. You can print or delete files when it has finished.'
+    : 'Files sliced for this printer, stored on it.');
   renderProgress();
+  if ($('delete-dialog').open) renderDelete();
   // The list changes when the printer connects, and when an upload is done, also one from the slicer.
   if (isSettled() && (!wasSettled || !loaded) && visible()) loadFiles();
   renderList();
@@ -73,11 +77,11 @@ function fileItem(file) {
   ].filter(Boolean).join(', ');
   const item = element('li', {}, picture, element('div', {}, element('h3', { title: file.name }, printName(file.name)), element('p', {}, details)));
   if (!state.readOnly) {
-    const disabled = !state.can?.start || Boolean(state.upload);
-    const remove = element('button', { type: 'button', className: 'small delete', title: 'Delete', disabled }, icon('delete'));
+    // This one always answers. If the file cannot be deleted now, its dialog says why.
+    const remove = element('button', { type: 'button', className: 'small delete', title: 'Delete' }, icon('delete'));
     remove.setAttribute('aria-label', `Delete ${printName(file.name)}`);
     remove.addEventListener('click', () => openDelete(file));
-    const print = element('button', { type: 'button', className: 'small', disabled }, 'Print');
+    const print = element('button', { type: 'button', className: 'small', disabled: !state.can?.start || Boolean(state.upload) }, 'Print');
     print.setAttribute('aria-label', `Print ${printName(file.name)}`);
     print.addEventListener('click', () => openStart(file));
     item.append(element('div', { className: 'file-buttons' }, remove, print));
@@ -93,6 +97,23 @@ $('files-more').addEventListener('click', () => {
 // --- Delete -----------------------------------------------------------------
 
 let doomed = null;
+let deleting = false;
+let blocked = '';
+
+function whyNotDelete() {
+  if (!state.connected) return 'The printer is not connected';
+  if (state.upload) return 'A file is being uploaded. Wait for it to finish';
+  if (state.active) return 'The printer is printing. You can delete files when it has finished';
+  return state.can?.start ? '' : 'The printer is busy. Wait a moment';
+}
+
+function renderDelete() {
+  const before = blocked;
+  blocked = deleting ? '' : whyNotDelete();
+  $('delete-confirm').disabled = deleting || Boolean(blocked);
+  setText($('delete-confirm'), deleting ? 'Deleting' : 'Delete');
+  if (blocked !== before) showDeleteError(blocked);
+}
 
 /** Nothing is sent before someone has seen the full name and pressed Delete there. */
 function openDelete(file) {
@@ -100,6 +121,8 @@ function openDelete(file) {
   setText($('delete-title'), `Delete ${printName(file.name)}?`);
   setText($('delete-file'), file.name);
   showDeleteError('');
+  blocked = '';
+  renderDelete();
   $('delete-dialog').showModal();
 }
 
@@ -111,11 +134,11 @@ function showDeleteError(message) {
 $('delete-cancel').addEventListener('click', () => $('delete-dialog').close());
 $('delete-form').addEventListener('submit', async (event) => {
   event.preventDefault();
+  if ($('delete-confirm').disabled) return;
   const name = doomed;
-  const button = $('delete-confirm');
-  button.disabled = true;
-  setText(button, 'Deleting');
+  deleting = true;
   showDeleteError('');
+  renderDelete();
   try {
     await postJson(ofPrinter('/api/files/delete'), { file: name });
     $('delete-dialog').close();
@@ -123,8 +146,8 @@ $('delete-form').addEventListener('submit', async (event) => {
   } catch (error) {
     showDeleteError(error instanceof TypeError ? 'The server did not answer' : error.message);
   } finally {
-    button.disabled = false;
-    setText(button, 'Delete');
+    deleting = false;
+    renderDelete();
     loadFiles();
   }
 });
