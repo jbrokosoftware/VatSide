@@ -300,6 +300,14 @@ const startPrint = ({ printer, files: printFiles, queue }, req, res) => applyCha
   return { ok: true, waiting: wait };
 });
 
+const deleteFile = ({ files: printFiles, queue }, req, res) => applyChange(req, res, async ({ file }) => {
+  const { waiting } = queue.summary;
+  if (waiting && waiting.file === file) throw new Refusal('This file is waiting to be printed. Cancel that first, on the Live tab');
+  await printFiles.delete(file);
+  console.log('files: a file was deleted from the printer');
+  return { ok: true };
+});
+
 const clearQueue = ({ queue }, req, res) => applyChange(req, res, async () => {
   await queue.clear();
   return { ok: true };
@@ -423,6 +431,7 @@ const SHARED = {
 const OF_PRINTER = {
   '/api/settings': saveSettings,
   '/api/files': receiveFile,
+  '/api/files/delete': deleteFile,
   '/api/printer': editPrinter,
   '/api/printer/remove': removePrinter,
   '/api/print/start': startPrint,

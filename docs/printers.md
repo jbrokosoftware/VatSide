@@ -12,8 +12,7 @@
 | Centauri Carbon | **Not a resin printer.** Uploads and starting a print are switched off, because others report that the start command crashes it |
 
 That report is about a filament printer. On a real Saturn 4 Ultra 16K the same command works,
-according to the notes above. This app's own start command has not been tried on a real
-printer yet.
+according to the notes above, and on a Mars 5 Ultra this app has started a print with it.
 
 The app reads `.goo` files only, not `.ctb`.
 
@@ -84,6 +83,7 @@ The printer speaks SDCP V3, Elegoo's local protocol.
 | Pause, Stop, Resume | 129, 130, 131 | Controls |
 | Cancel upload | 255 | After a failed upload |
 | List files | 258 | Files on the printer |
+| Delete files | 259 | Deleting a file |
 | History list, details | 320, 321 | Past prints |
 | Video on or off | 386 | Camera |
 
@@ -103,6 +103,8 @@ V1.5.0 and V1.5.1:
 - Its own build size is wrong, so the app takes it from print records.
 - It labels BMP thumbnails as text.
 - Error 2 can also mean the vat is overfilled.
+- After an upload it checks the file, and lists it with a long code before its name until it
+  is done. For a file of 220 MB that took more than 10 seconds.
 
 Seen by others on a Saturn 4 Ultra 16K, firmware V1.5.6:
 
@@ -114,6 +116,7 @@ Seen by others on a Saturn 4 Ultra 16K, firmware V1.5.6:
 
 What VatSide does about these:
 
+- After an upload it waits until the file has its own name, for up to 5 minutes.
 - After an upload it asks again every 5 seconds, for up to 45 seconds. "Busy" means that
   nothing was started, so this cannot start a print twice.
 - It says goodbye to the camera itself (`src/relay.js`), also when ffmpeg hangs or is killed,

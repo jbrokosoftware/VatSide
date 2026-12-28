@@ -48,9 +48,12 @@ export class DemoPrinter {
   #layerMs;
   #server;
   #settleMs;
+  #checkMs;
   #busyUntil = 0;
   #sockets = new Set();
   #files = new Map();
+  /** Names of files that are gone from its storage. Past prints still show them. */
+  #deleted = new Set();
   #built = new Map();
   #uploads = new Map();
   #tasks = [];
@@ -61,12 +64,16 @@ export class DemoPrinter {
   commands = [];
   temperature = 25.8;
 
-  /** `settleSeconds` is how long it refuses to start a print after an upload. */
-  constructor({ model = 'mars-5-ultra', layerSeconds = 1, settleSeconds = 15 } = {}) {
+  /**
+   * `settleSeconds` is how long it refuses to start a print after an upload, and
+   * `checkSeconds` how long it then lists the file under a temporary name.
+   */
+  constructor({ model = 'mars-5-ultra', layerSeconds = 1, settleSeconds = 15, checkSeconds = 12 } = {}) {
     this.#kind = PRINTERS[model];
     if (!this.#kind) throw new Error(`DEMO_PRINTER must be one of: ${Object.keys(PRINTERS).join(', ')}`);
     this.#layerMs = layerSeconds * 1000;
     this.#settleMs = settleSeconds * 1000;
+    this.#checkMs = checkSeconds * 1000;
     for (const [name, file] of Object.entries(FILES)) this.#files.set(name, slice(name, file, this.#kind));
     this.#addHistory();
   }
@@ -229,7 +236,7 @@ export class DemoPrinter {
       case 128: {
         const name = String(data.Filename ?? '').replace(/^\/local\//, '');
         if (this.#active || Date.now() < this.#busyUntil) return { Ack: 1 };
-        if (!this.#files.has(name)) return { Ack: 2 };
+        if (!this.#stores(name)) return { Ack: 2 };
         setTimeout(() => this.start(name), 200);
         return { Ack: 0 };
       }
@@ -242,7 +249,13 @@ export class DemoPrinter {
       case 131:
         if (this.#job?.status === PRINT.Paused) Object.assign(this.#job, { status: PRINT.Exposing, at: Date.now() });
         break;
-      case 258: return { Ack: 0, FileList: [...this.#files.keys()].map((name) => ({ name: `${data.Url}/${name}`, type: 1 })) };
+      case 258: return { Ack: 0, FileList: [...this.#files.keys()].filter((name) => this.#stores(name)).map((name) => ({ name: `${data.Url}/${name}`, type: 1 })) };
+      case 259: {
+        const names = data.FileList.map((path) => [path, path.replace(/^\/local\//, '')]);
+        const failed = names.filter(([, name]) => !this.#stores(name)).map(([path]) => path);
+        for (const [, name] of names) this.#deleted.add(name);
+        return { Ack: 0, ...(failed.length ? { ErrData: failed } : {}) };
+      }
       case 320: return { Ack: 0, HistoryData: this.#tasks.map((task) => task.TaskId) };
       case 321: return { Ack: 0, HistoryDetailList: this.#tasks.filter((task) => data.Id.includes(task.TaskId)) };
       case 386: return { Ack: 0, VideoUrl: `rtsp://127.0.0.1:${this.#server.address().port}/video` };
@@ -284,6 +297,10 @@ export class DemoPrinter {
 
   // --- Files ----------------------------------------------------------------
 
+  #stores(name) {
+    return this.#files.has(name) && !this.#deleted.has(name);
+  }
+
   async #onRequest(req, res) {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (req.method === 'POST' && path === '/uploadFile/upload') return this.#onUpload(req, res);
@@ -299,7 +316,7 @@ export class DemoPrinter {
       return res.end(toBmp(pixels, 200, 150));
     }
     const name = path.startsWith(FOLDER) ? path.slice(FOLDER.length) : null;
-    if (!this.#files.has(name)) return res.writeHead(404).end();
+    if (!this.#stores(name)) return res.writeHead(404).end();
     const [, from, to] = req.headers.range?.match(/^bytes=(\d+)-(\d+)$/) ?? [];
     const header = headerOf(this.#files.get(name));
     if (from !== undefined && Number(to) < header.length) return res.writeHead(206).end(header.subarray(Number(from), Number(to) + 1));
@@ -324,18 +341,28 @@ export class DemoPrinter {
     if (whole.length >= total) {
       this.#uploads.delete(id);
       // As on a real printer, a damaged file is dropped without a word here.
-      if (createHash('md5').update(whole).digest('hex') === form.get('S-File-MD5')) this.#keep(file.name, whole);
+      const md5 = createHash('md5').update(whole).digest('hex');
+      if (md5 === form.get('S-File-MD5')) this.#keep(`${md5}${file.name}`, file.name, whole);
     }
     res.end(JSON.stringify({ code: '000000', messages: null, data: {}, success: true }));
   }
 
   /** A file from someone else. The demo cannot draw it, so past prints of it show a demo shape. */
-  #keep(name, whole) {
+  #keep(temporary, name, whole) {
     const example = this.#files.values().next().value;
     const settings = 194 + 116 * 116 * 2 + 2 + 290 * 290 * 2 + 2;
     const layers = whole.readUInt32BE(settings);
-    this.#files.set(name, { name, file: example.file, header: whole.subarray(0, settings + 178), drawn: true, details: { ...example.details, layers } });
-    this.#built.set(name, Promise.resolve(whole));
+    const list = (as) => {
+      this.#files.set(as, { name: as, file: example.file, header: whole.subarray(0, settings + 178), drawn: true, details: { ...example.details, layers } });
+      this.#built.set(as, Promise.resolve(whole));
+      this.#deleted.delete(as);
+    };
+    list(temporary);
+    setTimeout(() => {
+      list(name);
+      this.#files.delete(temporary);
+      this.#built.delete(temporary);
+    }, this.#checkMs).unref();
     this.#busyUntil = Date.now() + this.#settleMs;
   }
 }

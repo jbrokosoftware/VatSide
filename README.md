@@ -17,7 +17,7 @@ SDCP protocol, with no cloud and no account.
 - **Live camera**, with full screen and photos
 - **The print in 3D**, read from the print file: what is done, the current layer, and what is still to come
 - **Temperature check** in green, yellow or red, with up to a year of history
-- **Upload and start prints.** A print can wait until the room is warm enough
+- **Upload, print and delete files.** A print can wait until the room is warm enough
 - **More than one printer.** Each has a tab with its name and progress, and its own history and limits
 - **Past prints** with time, resin, cost, time-lapse and why one failed
 - **Notifications** through Discord, Slack, Home Assistant or any other webhook
@@ -141,7 +141,7 @@ Put these in `.env` for Docker, or in the environment. Everything else is set on
 |---|---|---|
 | `PRINTER_IP` | chosen on the page | Address of the printer, or several with commas. If you set it, the page can only change their names |
 | `PORT` | `8420` | Web port |
-| `READ_ONLY` | `false` | Refuse uploads, Print, Pause, Resume, Stop and settings changes |
+| `READ_ONLY` | `false` | Refuse uploads, Delete, Print, Pause, Resume, Stop and settings changes |
 | `DATA_DIR` | `data`, or `/data` in Docker | Folder for the settings, and for each printer's history, limits and a copy of its current print file. See [Saved files](docs/how-it-works.md#saved-files) |
 | `TEMPERATURE_DAYS` | `365` | Days of temperature history to keep |
 | `CAMERA_FPS` | `8` | Frames per second, 1 to 30 |
@@ -152,8 +152,9 @@ Put these in `.env` for Docker, or in the environment. Everything else is set on
 
 ## Security
 
-- The app has no login. Anyone who can open the page can stop a print, and start one
-  unless a PIN is set, so keep it on the internal network, or set `READ_ONLY=true`.
+- The app has no login. Anyone who can open the page can stop a print, delete files from the
+  printer, and start a print unless a PIN is set. So keep it on the internal network, or set
+  `READ_ONLY=true`.
 - The PIN is stored as a salted hash in `pin.json`. It protects this app only. The
   printer itself takes commands from anyone on its network, without a password.
 - Anyone who can open the page can set the first PIN.
@@ -186,7 +187,8 @@ Logs: `docker logs vatside`
 
 These work with the demo printer only. Stay next to the printer the first time:
 
-- Uploading a file and starting a print, now or when the room is green
+- Deleting a file
+- A waiting print that starts by itself when the room turns green
 - Pause, Resume and Stop
 - Grey (anti-aliased) layers
 - Finding printers by searching the network

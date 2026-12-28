@@ -14,11 +14,17 @@ const PIECE_TIMEOUT_MS = 30_000;
 const HEAD_TIMEOUT_MS = 10_000;
 /** An upload that has gone quiet for this long makes room for a new one. */
 const STALE_MS = 60_000;
-/** The printer checks a new file before it lists it. */
+/** The printer may take a moment to list a new file, or to drop a deleted one. */
 const LISTED_TRIES = 10;
 const LISTED_WAIT_MS = 1_000;
+/** It checks a whole new file first, which takes longer the larger the file is. */
+const CHECK_MS = 5 * 60_000;
+/** What it puts before the name while it checks, such as `1f0c5e...`. */
+const CHECKING = /^[0-9a-f-]{8,}[_.]?$/i;
 
 const NAME = /^[^/\\\x00-\x1f\x7f"]{1,120}\.goo$/i;
+
+const isBeingChecked = (listed, name) => listed.endsWith(name) && CHECKING.test(listed.slice(0, -name.length));
 
 export function validateFileName(value) {
   const name = typeof value === 'string' ? value.trim() : '';
@@ -27,25 +33,29 @@ export function validateFileName(value) {
   return name;
 }
 
-/** The sliced files on the printer: what they are, and adding new ones. */
+/** The sliced files on the printer: what they are, adding new ones and deleting them. */
 export class PrintFiles {
   #directory;
   #path;
   #printer;
   #heads = new Map();
   #upload = null;
+  #listedWaitMs;
+  #checkMs;
 
-  constructor(directory, printer) {
+  constructor(directory, printer, { listedWaitMs = LISTED_WAIT_MS, checkMs = CHECK_MS } = {}) {
     this.#directory = directory;
     this.#path = join(directory, 'upload.goo');
     this.#printer = printer;
+    this.#listedWaitMs = listedWaitMs;
+    this.#checkMs = checkMs;
   }
 
-  /** Whether a file is on its way, and how far: `receiving` it here, or `sending` it on. */
+  /** Whether a file is on its way, and how far: `receiving` it here, `sending` it on, or the printer is `checking` it. */
   get upload() {
     if (!this.#upload || (this.#upload.stage === 'receiving' && this.#isStale())) return null;
     const { name, stage, received, sent, size } = this.#upload;
-    return { file: name, stage, progress: (stage === 'sending' ? sent : received) / size };
+    return { file: name, stage, progress: (stage === 'receiving' ? received : sent) / size };
   }
 
   /** For when the app switches to another printer. */
@@ -55,7 +65,8 @@ export class PrintFiles {
 
   /** Newest first. Details are left out for a file that cannot be read. */
   async list() {
-    const names = await this.#printer.fileNames();
+    const upload = this.#upload;
+    const names = (await this.#printer.fileNames()).filter((name) => !upload || !isBeingChecked(name, upload.name));
     for (const name of this.#heads.keys()) if (!names.includes(name)) this.#heads.delete(name);
     const files = [];
     for (const name of names) files.push({ name, ...(await this.#head(name))?.details });
@@ -72,6 +83,22 @@ export class PrintFiles {
       throw new Refusal('The printer does not have this file any more', 404);
     }
     return name;
+  }
+
+  /** Delete a file from the printer. Resolves once the printer no longer lists it. */
+  async delete(given) {
+    if (this.upload) throw new Refusal('A file is being uploaded. Wait for it to finish');
+    try {
+      const name = await this.find(given);
+      await this.#printer.deleteFile(name);
+      this.#heads.delete(name); // The next file with this name is another one.
+      for (let tries = 1; (await this.#printer.fileNames()).includes(name); tries += 1) {
+        if (tries >= LISTED_TRIES) throw new Error('The printer did not delete it');
+        await this.#wait();
+      }
+    } catch (error) {
+      throw error instanceof Refusal ? error : new Refusal(error.message, 502);
+    }
   }
 
   /**
@@ -186,14 +213,44 @@ export class PrintFiles {
         upload.at = Date.now();
         this.#printer.emit('change');
       }
-      for (let tries = 1; !(await this.#printer.fileNames()).includes(name); tries += 1) {
-        if (tries >= LISTED_TRIES) throw new Error('the printer did not keep it');
-        await new Promise((resolve) => setTimeout(resolve, LISTED_WAIT_MS));
-      }
+      upload.stage = 'checking';
+      this.#printer.emit('change');
+      await this.#untilKept(name);
     } catch (error) {
-      await this.#printer.abortUpload(id, name).catch(() => {});
+      if (error instanceof Refusal) throw error;
+      // Once it has everything there is nothing to cancel, and it may still be checking.
+      if (upload.sent < size) await this.#printer.abortUpload(id, name).catch(() => {});
       throw new Refusal(`Could not send the file to the printer: ${error.name === 'TimeoutError' ? 'it did not answer in time' : error.message}`, 502);
     }
+  }
+
+  /**
+   * Wait until the printer has checked a new file. Until then it lists it with a
+   * long code before the name. If it lists neither, the file was dropped.
+   */
+  async #untilKept(name) {
+    const giveUpAt = Date.now() + this.#checkMs;
+    for (let misses = 0; ; await this.#wait()) {
+      let names = [];
+      let problem = 'the printer did not keep it';
+      try {
+        names = await this.#printer.fileNames();
+      } catch (error) {
+        problem = error.message; // It can be slow to answer while it checks.
+      }
+      if (names.includes(name)) return;
+      if (names.some((listed) => isBeingChecked(listed, name)) || this.#printer.state.phase === 'receiving') {
+        misses = 0;
+        if (Date.now() >= giveUpAt) throw new Refusal('The printer has the file, but is still checking it. Look again in a few minutes', 504);
+      } else {
+        misses += 1;
+        if (misses >= LISTED_TRIES) throw new Error(problem);
+      }
+    }
+  }
+
+  #wait() {
+    return new Promise((resolve) => setTimeout(resolve, this.#listedWaitMs));
   }
 
   /** The start of a file on the printer holds its details and its picture. */

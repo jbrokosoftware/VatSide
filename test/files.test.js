@@ -30,7 +30,7 @@ function gooFile(size, width = 8520) {
 }
 
 /** A printer that puts uploaded pieces together the way the real one does. */
-async function withPrinter(run, { answer = () => '000000', state = {} } = {}) {
+async function withPrinter(run, { answer = () => '000000', state = {}, deleteFile, listed = (names) => names, checkMs } = {}) {
   const stored = new Map();
   const pieces = [];
   const server = createServer(async (req, res) => {
@@ -51,11 +51,12 @@ async function withPrinter(run, { answer = () => '000000', state = {} } = {}) {
     state: { connected: true, active: false, can: { start: true }, printer: { freeBytes: 1e9, screen: '8520 × 4320' }, ...state },
     uploadUrl: `${base}/uploadFile/upload`,
     fileUrl: (name) => `${base}/media/${encodeURIComponent(name)}`,
-    fileNames: async () => [...stored.keys()],
+    fileNames: async () => listed([...stored.keys()]),
     abortUpload: async (id) => aborted.push(id),
+    deleteFile: deleteFile ?? (async (name) => { stored.delete(name); }),
   });
   const directory = await mkdtemp(join(tmpdir(), 'vatside-'));
-  const files = new PrintFiles(directory, printer);
+  const files = new PrintFiles(directory, printer, { listedWaitMs: 1, checkMs });
   try {
     await run({ files, printer, stored, pieces, aborted, directory });
     assert.equal(files.upload, null);
@@ -125,3 +126,68 @@ test('drops a broken upload, so it can start again', () => withPrinter(async ({ 
   await files.receive({ name: 'a.goo', size: MB, body: [file] });
   assert.ok(stored.has('a.goo'));
 }));
+
+test('deletes a file, and shows the next one with that name as it is', () => withPrinter(async ({ files, stored }) => {
+  const send = (file) => files.receive({ name: 'a.goo', size: MB, body: [file] });
+  await send(gooFile(MB));
+  await files.delete('a.goo');
+  assert.deepEqual([[...stored.keys()], await files.list()], [[], []]);
+  await assert.rejects(files.delete('a.goo'), { status: 404 });
+
+  const taller = gooFile(MB);
+  taller.writeUInt32BE(9, HEADER_BYTES - 176);
+  stored.set('a.goo', taller); // Sent by the slicer, not through this app.
+  assert.equal((await files.list())[0].layers, 9);
+}));
+
+test('deletes nothing during an upload', () => withPrinter(async ({ files, stored }) => {
+  const file = gooFile(MB);
+  stored.set('old.goo', file);
+  await files.receive({ name: 'new.goo', size: MB, body: [file.subarray(0, 10)] });
+  await assert.rejects(files.delete('old.goo'), { status: 409 });
+  await files.receive({ name: 'new.goo', size: MB, offset: 10, body: [file.subarray(10)] });
+  assert.deepEqual([...stored.keys()], ['old.goo', 'new.goo']);
+}));
+
+test('says so when the printer keeps a file it was told to delete', () => withPrinter(async ({ files, stored }) => {
+  stored.set('a.goo', gooFile(MB));
+  await assert.rejects(files.delete('a.goo'), { status: 502, message: 'The printer did not delete it' });
+}, { deleteFile: async () => {} }));
+
+/** What a printer lists that checks a new file for `looks` looks, under a temporary name. */
+function checkedFor(looks, then = (names) => names) {
+  let left = looks;
+  return (names) => {
+    if (!names.includes('fifth.goo')) return names;
+    left -= 1;
+    return left >= 0 ? names.map((name) => (name === 'fifth.goo' ? `9e107d9d372bb6826bd81d3542a419d6${name}` : name)) : then(names);
+  };
+}
+const sendFifth = (files) => files.receive({ name: 'fifth.goo', size: MB, body: [gooFile(MB)] });
+
+test('waits while the printer checks a file under a temporary name', () => withPrinter(async ({ files, printer, stored, aborted }) => {
+  stored.set('other.goo', gooFile(MB));
+  const stages = new Set();
+  let during;
+  printer.on('change', () => {
+    stages.add(files.upload?.stage);
+    if (files.upload?.stage === 'checking') during ??= files.list();
+  });
+  assert.equal((await sendFifth(files)).name, 'fifth.goo');
+  assert.deepEqual([...stages], ['receiving', 'sending', 'checking', undefined]);
+  assert.deepEqual((await during).map(({ name }) => name), ['other.goo']);
+  assert.deepEqual((await files.list()).map(({ name }) => name).sort(), ['fifth.goo', 'other.goo']);
+  assert.equal(aborted.length, 0);
+}, { listed: checkedFor(40) }));
+
+test('says that a file was dropped, or that the check takes too long, and cancels neither', async () => {
+  const dropped = (names) => names.filter((name) => name !== 'fifth.goo');
+  await withPrinter(async ({ files, aborted }) => {
+    await assert.rejects(sendFifth(files), { status: 502, message: /did not keep it/ });
+    assert.equal(aborted.length, 0);
+  }, { listed: checkedFor(20, dropped) });
+  await withPrinter(async ({ files, aborted }) => {
+    await assert.rejects(sendFifth(files), { status: 504, message: /still checking/ });
+    assert.equal(aborted.length, 0);
+  }, { listed: checkedFor(Infinity), checkMs: 30 });
+});

@@ -108,7 +108,12 @@ The printer's only thermometer is on its LED, so the check is an estimate:
 The Prints tab lists the `.goo` files on the printer. Upload adds one. It has to be
 sliced for your printer already, because the printer cannot slice a model. An upload
 never starts a print, and it is refused while the printer is busy or when the name is
-taken.
+taken. The printer checks a new file before it can be printed, which takes a while for a large
+one. The page says so and waits.
+
+The bin beside a file deletes it from the printer, after asking you to confirm. This cannot be
+undone. It is off while the printer is busy, and refused for a file that is waiting to be
+printed.
 
 Print opens a dialog with the slicer's time and resin, the live camera, and a box to tick
 when the printer is ready: plate on, empty and clean, enough clean resin, cover closed.
@@ -141,8 +146,8 @@ longer to warm up.
 ### PIN
 
 The Printer tab can set a PIN of 4 to 8 digits. It is then needed to start a print or to
-let one wait, on every printer. Uploading, Pause, Resume, Stop and cancelling a waiting print need no PIN.
-Five wrong tries lock it for a minute.
+let one wait, on every printer. Uploading, deleting a file, Pause, Resume, Stop and cancelling
+a waiting print need no PIN. Five wrong tries lock it for a minute.
 
 Forgot it? Delete the file and restart the app:
 
