@@ -16,7 +16,7 @@ import { isGreen } from './queue.js';
 import { Region } from './region.js';
 import { Refusal } from './refusal.js';
 import { DEFAULTS } from './settings.js';
-import { loadStaticFiles } from './static.js';
+import { loadStaticFiles, versionOf } from './static.js';
 import { Webhook } from './webhook.js';
 
 const PUSH_INTERVAL_MS = 250;
@@ -44,6 +44,7 @@ const fleet = new Fleet(config.dataDir, {
 });
 await fleet.load();
 const files = await loadStaticFiles(new URL('../public/', import.meta.url));
+const version = versionOf(files);
 
 const SECURITY_HEADERS = {
   'Content-Security-Policy': "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'",
@@ -72,6 +73,7 @@ function stateEvent(id) {
     alerts: webhook.summary,
     pinSet: pin.isSet,
     printersFixed: fleet.isFixed,
+    version,
   })}\n\n`;
 }
 

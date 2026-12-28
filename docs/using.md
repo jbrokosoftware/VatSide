@@ -112,8 +112,8 @@ taken. The printer checks a new file before it can be printed, which takes a whi
 one. The page says so and waits.
 
 The bin beside a file deletes it from the printer, after asking you to confirm. This cannot be
-undone. While the printer is busy, and for a file that is waiting to be printed, it says why it
-cannot delete now.
+undone. During a print you can delete any file except the one being printed. A file that is
+waiting to be printed stays too.
 
 Print opens a dialog with the slicer's time and resin, the live camera, and a box to tick
 when the printer is ready: plate on, empty and clean, enough clean resin, cover closed.

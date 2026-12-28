@@ -147,8 +147,10 @@ running app does not.
 | Temperature history in one text file | One line a minute is about 11 MB a year, so it needs no database. Damaged lines are skipped, and old ones are removed at startup |
 | The chart has three colours | The room, the UV light and the light cooling down share one sensor. One line would look like the room jumping 13 °C at every print |
 | Uploads pass through this server | The printer wants a checksum of the whole file with its first piece. The page sends pieces of 8 MB, so a proxy's time limit does not cut off a slow phone |
+| The file being printed cannot be deleted | The printer reads it during the whole print. If the app cannot tell which file that is, it deletes none until the print ends |
 | A waiting print is taken off the list before it starts | If the connection fails halfway, it may not start, but it can never start twice |
 | A person confirms the plate, not the camera | A small print can hang above the picture, and a wrong guess can break the screen |
+| An open page reloads itself after an update | Phones keep a page open for days, and an old page may not fit the new server. It waits while a dialog, full screen or an upload is open |
 | Tests run inside the image build | A version with a failing test never replaces the one that is running |
 
 ### Interface
@@ -186,6 +188,7 @@ They use Node's built-in runner and need no printer, ffmpeg or internet.
 | `test/model.test.js` | Print states, progress and past prints, against data recorded from real printers |
 | `test/readiness.test.js` | Every colour limit, a warm LED, and readings from before a print |
 | `test/temperatures.test.js` | Keeping history across restarts, damaged files, long ranges |
+| `test/static.test.js` | Noticing that the page's files have changed |
 | `test/settings.test.js` | Refusing bad limits, saving, and recovering from a damaged file |
 | `test/alerts.test.js` | Which messages are sent and when, their format, naming one of several printers, restarts, retries, and keeping the webhook address secret |
 | `test/files.test.js` | File names, uploads in pieces, refused and broken uploads, a slow check, and deleting, against a small fake printer |

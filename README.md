@@ -78,7 +78,7 @@ printer.
    [Several printers](docs/using.md#several-printers).
 
 To update, run `git pull && docker compose up -d --build`. Your settings and history are
-kept, and a running print is not affected.
+kept, a running print is not affected, and open pages reload by themselves.
 
 Docker Desktop on Windows and Mac handles the network differently, so the search and the
 camera may not work there. [Run it without Docker](#without-docker) instead.
@@ -187,7 +187,7 @@ Logs: `docker logs vatside`
 
 These work with the demo printer only. Stay next to the printer the first time:
 
-- Deleting a file
+- Deleting a file, also while another one is being printed
 - A waiting print that starts by itself when the room turns green
 - Pause, Resume and Stop
 - Grey (anti-aliased) layers

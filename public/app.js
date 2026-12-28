@@ -10,7 +10,7 @@ import { setCurrency } from './format.js';
 import { renderFinder } from './finder.js';
 import { renderHealth } from './health.js';
 import { renderJob } from './job.js';
-import { loadFiles, renderFiles } from './files.js';
+import { isUploading, loadFiles, renderFiles } from './files.js';
 import { renderPin } from './pin.js';
 import { renderRegion } from './region.js';
 import { renderPrinters } from './printers.js';
@@ -57,7 +57,16 @@ function showLink(phase, message = '') {
   setText($('link'), message);
 }
 
+/** Phones keep a page open for days, so it has to notice by itself that the app was updated. */
+let version = null;
+const isOutdated = (next) => next.version !== (version ??= next.version);
+const isInUse = () => isUploading() || document.fullscreenElement !== null || document.querySelector('dialog[open]') !== null;
+
 function update(next) {
+  if (isOutdated(next) && !isInUse()) {
+    events.close();
+    return location.reload();
+  }
   if (!settle(next.id)) return events.close();
   state = next;
   renderPrinters(state);

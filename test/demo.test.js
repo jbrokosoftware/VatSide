@@ -54,10 +54,8 @@ for (const [model, { MachineName, screen, plate }] of Object.entries(PRINTERS)) 
       await assert.rejects(printer.deleteFile(other), /could not delete/);
 
       await printer.startPrint(name);
-      await assert.rejects(printer.deleteFile(name), /busy/); // It may not say yet that it is printing.
+      await assert.rejects(printer.deleteFile(name), /just starting/); // It may not say yet that it is printing.
       await until(() => printer.state.active && printer.state.job?.file === name, 'the print shows up');
-      await assert.rejects(printer.deleteFile(name), /busy/);
-      await assert.rejects(printer.deleteFile(left.at(-1)), /busy/);
       assert.deepEqual(await printer.fileNames(), left);
       assert.deepEqual(demo.commands.find(([command]) => command === 128)[1], { Filename: `/local/${name}`, StartLayer: 0 });
       await assert.rejects(printer.startPrint(name));
@@ -78,6 +76,40 @@ for (const [model, { MachineName, screen, plate }] of Object.entries(PRINTERS)) 
     }
   });
 }
+
+test('deletes any file during a print, except the one being printed', async () => {
+  const demo = new DemoPrinter({ layerSeconds: 1 });
+  const printer = new Printer(`127.0.0.1:${await demo.listen()}`, { ...DEFAULTS, current: DEFAULTS }, new TemperatureLog(directory, 1));
+  const deleted = () => demo.commands.filter(([command]) => command === 259).map(([, { FileList }]) => FileList[0].split('/').pop());
+  try {
+    printer.start();
+    await until(() => printer.state.can?.start && printer.history.tasks.length === 6, 'connected');
+    const [first, second, third, fourth] = await printer.fileNames();
+
+    demo.start(first);
+    await until(() => printer.state.active && printer.state.job.file === first, 'printing');
+    await assert.rejects(printer.deleteFile(first), { status: 409, message: /being printed/ });
+    await printer.deleteFile(second);
+    await printer.pause();
+    await until(() => printer.state.phase === 'paused', 'paused');
+    await assert.rejects(printer.deleteFile(first), /being printed/);
+    await printer.deleteFile(third);
+    assert.deepEqual(deleted(), [second, third]);
+    assert.deepEqual(await printer.fileNames(), [first, fourth]);
+    assert.equal(printer.state.phase, 'paused');
+
+    // A print whose file is not in the list, such as one from a USB stick: better safe than sorry.
+    await printer.cancel();
+    await until(() => !printer.state.active, 'stopped');
+    demo.start(second);
+    await until(() => printer.state.active && printer.state.job.file === second, 'printing the other one');
+    await assert.rejects(printer.deleteFile(fourth), /cannot tell/);
+    assert.deepEqual(deleted(), [second, third]);
+  } finally {
+    printer.stop();
+    await demo.close();
+  }
+});
 
 /** A printer that is busy for `settleSeconds`, as after an upload. */
 async function busyPrinter(settleSeconds, check) {
