@@ -15,7 +15,7 @@ SDCP protocol, with no cloud and no account.
 ## What it does
 
 - **Live camera**, with full screen and photos
-- **The print in 3D**, read from the print file: what is done, the current layer, and what is still to come
+- **Prints in 3D**, read from the print file. Look at any file before you print it, and during a print see what is done, the current layer, and what is still to come
 - **Temperature check** in green, yellow or red, with up to a year of history
 - **Upload, print and delete files.** A print can wait until the room is warm enough
 - **More than one printer.** Each has a tab with its name and progress, and its own history and limits
@@ -31,9 +31,9 @@ SDCP protocol, with no cloud and no account.
 |---|---|
 | ![Files and past prints](docs/images/prints.png) | ![On a phone, with the room warm enough to print](docs/images/phone.png) |
 
-| Adding a printer |
-|---|
-| ![The search lists the printers on the network, and marks the ones already added](docs/images/add-printer.png) |
+| A file in 3D, before printing it | Adding a printer |
+|---|---|
+| ![A file from the list in 3D, with three chess rooks on the build plate](docs/images/file-3d.png) | ![The search lists the printers on the network, and marks the ones already added](docs/images/add-printer.png) |
 
 The pictures show the demo printers, which are made up.
 
@@ -142,7 +142,7 @@ Put these in `.env` for Docker, or in the environment. Everything else is set on
 | `PRINTER_IP` | chosen on the page | Address of the printer, or several with commas. If you set it, the page can only change their names |
 | `PORT` | `8420` | Web port |
 | `READ_ONLY` | `false` | Refuse uploads, Delete, Print, Pause, Resume, Stop and settings changes |
-| `DATA_DIR` | `data`, or `/data` in Docker | Folder for the settings, and for each printer's history, limits and a copy of its current print file. See [Saved files](docs/how-it-works.md#saved-files) |
+| `DATA_DIR` | `data`, or `/data` in Docker | Folder for the settings, and for each printer's history, limits, 3D views and a copy of its current print file. See [Saved files](docs/how-it-works.md#saved-files) |
 | `TEMPERATURE_DAYS` | `365` | Days of temperature history to keep |
 | `CAMERA_FPS` | `8` | Frames per second, 1 to 30 |
 | `CAMERA_WIDTH` | `960` | Largest picture width in pixels |
@@ -179,7 +179,7 @@ Put these in `.env` for Docker, or in the environment. Everything else is set on
 | Printer not reachable | From the computer that runs VatSide: `curl -I http://PRINTER:3030` |
 | Everything works except the camera | A firewall has to let UDP through from the printer, on ports 57000 to 57019 |
 | "The printer counts 2 of 2 camera viewers" | Close other apps that show the camera. If there are none, the printer's camera is stuck. Turn the printer off and on once nothing is printing |
-| No layer or 3D view | It needs a `.goo` file and only appears during a print |
+| No layer or 3D view | It needs a `.goo` file. On the Live tab it only appears during a print |
 
 Logs: `docker logs vatside`
 
@@ -187,7 +187,6 @@ Logs: `docker logs vatside`
 
 These work with the demo printer only. Stay next to the printer the first time:
 
-- Deleting a file, also while another one is being printed
 - A waiting print that starts by itself when the room turns green
 - Pause, Resume and Stop
 - Grey (anti-aliased) layers

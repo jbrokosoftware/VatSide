@@ -56,9 +56,11 @@ async function withPrinter(run, { answer = () => '000000', state = {}, deleteFil
     deleteFile: deleteFile ?? (async (name) => { stored.delete(name); }),
   });
   const directory = await mkdtemp(join(tmpdir(), 'vatside-'));
-  const files = new PrintFiles(directory, printer, { listedWaitMs: 1, checkMs });
+  const prepared = [];
+  const shapes = { prepare: async (source) => prepared.push(source) };
+  const files = new PrintFiles(directory, printer, shapes, { listedWaitMs: 1, checkMs });
   try {
-    await run({ files, printer, stored, pieces, aborted, directory });
+    await run({ files, printer, stored, pieces, aborted, directory, prepared });
     assert.equal(files.upload, null);
     assert.deepEqual(await readdir(directory), []); // Nothing is left behind.
   } finally {
@@ -138,6 +140,25 @@ test('deletes a file, and shows the next one with that name as it is', () => wit
   taller.writeUInt32BE(9, HEADER_BYTES - 176);
   stored.set('a.goo', taller); // Sent by the slicer, not through this app.
   assert.equal((await files.list())[0].layers, 9);
+}));
+
+test('knows a file in 3D by what is in it, from the upload on', () => withPrinter(async ({ files, printer, stored, prepared }) => {
+  const file = gooFile(MB);
+  await files.receive({ name: 'a.goo', size: MB, body: [file] });
+  const source = await files.source('a.goo');
+  assert.equal(source.url, printer.fileUrl('a.goo'));
+  assert.deepEqual(prepared.map(({ id, header }) => [id, header]), [[source.id, source.header]]);
+  assert.match(prepared[0].path, /upload\.goo$/);
+  for (const name of [null, '', 'no.goo', '../a.goo']) await assert.rejects(files.source(name), { status: 404 });
+
+  // The same name again, sent by the slicer: a new print has to see the new file.
+  const print = (taskId) => files.printingSource({ taskId, url: source.url });
+  assert.equal((await print('first')).id, source.id);
+  const sliced = Buffer.from(file);
+  sliced.write('2026-12-28 10:00:00', 68, 'latin1');
+  stored.set('a.goo', sliced);
+  assert.equal((await print('first')).id, source.id);
+  assert.notEqual((await print('second')).id, source.id);
 }));
 
 test('deletes nothing during an upload', () => withPrinter(async ({ files, stored }) => {

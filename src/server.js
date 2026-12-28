@@ -148,11 +148,9 @@ async function sendLayer({ printer, layers }, res) {
   res.end(png);
 }
 
-/** The print in 3D: raw cubes as the body, and their layout in `X-Shape`. */
-async function sendShape({ printer, layers }, res) {
-  const source = printer.layerSource;
-  if (!source) return sendJson(res, 404, { error: 'No 3D view for this print' });
-  const { info, packed, stage, progress } = await layers.shape(source);
+/** A print file in 3D: raw cubes as the body, and their layout in `X-Shape`. */
+async function sendShape({ shapes }, res, source) {
+  const { info, packed, stage, progress } = await shapes.get(source);
   if (!packed) return sendJson(res, 202, { stage, progress });
   res.writeHead(200, {
     'Content-Type': 'application/octet-stream',
@@ -163,6 +161,14 @@ async function sendShape({ printer, layers }, res) {
   });
   res.end(packed);
 }
+
+async function sendPrintShape(machine, res) {
+  const print = machine.printer.layerSource;
+  if (!print) return sendJson(res, 404, { error: 'No 3D view for this print' });
+  return sendShape(machine, res, await machine.files.printingSource(print));
+}
+
+const sendFileShape = async (machine, res, name) => sendShape(machine, res, await machine.files.source(name));
 
 function sendTemperatures({ temperatures }, res, days) {
   if (!(days > 0)) return sendJson(res, 400, { error: 'days must be a number above 0' });
@@ -471,9 +477,10 @@ async function route(req, res) {
     case '/api/history': return sendJson(res, 200, machine.printer.history);
     case '/api/files': return sendFiles(machine, res);
     case '/api/files/preview': return sendPreview(machine, res, searchParams.get('name'));
+    case '/api/files/shape': return sendFileShape(machine, res, searchParams.get('name'));
     case '/api/layer': return sendLayer(machine, res);
     case '/api/report': return sendReport(machine, res);
-    case '/api/shape': return sendShape(machine, res);
+    case '/api/shape': return sendPrintShape(machine, res);
     case '/api/camera/frame': return sendFrame(machine, res, Number(searchParams.get('after') ?? -1));
     case '/api/settings': return sendJson(res, 200, { current: machine.settings.current, defaults: DEFAULTS });
   }
@@ -484,6 +491,7 @@ async function route(req, res) {
 const server = createServer((req, res) => {
   route(req, res).catch((error) => {
     if (res.headersSent || res.destroyed) return res.destroy();
+    if (error instanceof Refusal) return sendJson(res, error.status, { error: error.message });
     sendJson(res, 502, { error: error.name === 'AbortError' ? 'The printer did not answer in time' : error.message });
   });
 });

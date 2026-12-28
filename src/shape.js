@@ -16,8 +16,6 @@ import { decodeLayer } from './goo.js';
 /** The size of a cube, unless that makes too many of them for a phone. */
 const CUBE_MM = 0.432;
 const MAX_CUBES = 24_000_000;
-/** Layers read for each row of cubes. Reading them all looks the same and takes longer. */
-const SAMPLES = 3;
 
 /** How many pixels along x and y come closest to `mm`. */
 export const pixelsFor = (mm, { pixelMm }) => pixelMm.map((size) => Math.max(1, Math.round(mm / size)));
@@ -35,10 +33,11 @@ export function gridFor(header) {
 }
 
 /**
- * `readLayer(index)` resolves with one encoded layer. The result has `size`
- * (cubes along x, y and up), `offset` (cubes cut off before it in x and y),
- * `plate` (cubes along the whole screen), `cubeMm`, `layersPerSlice`, `data`, and
- * `facing`: whether x runs right (1) or left (-1), and y to the back (1) or front.
+ * `readLayer(index)` resolves with one encoded layer. One is read for each row of
+ * cubes, because reading them all looks the same. The result has `size` (cubes
+ * along x, y and up), `offset` (cubes cut off before it in x and y), `plate` (cubes
+ * along the whole screen), `cubeMm`, `layersPerSlice`, `data`, and `facing`:
+ * whether x runs right (1) or left (-1), and y to the back (1) or front.
  */
 export async function buildShape(header, readLayer, onProgress = () => {}) {
   const { width, height, layerCount, pixelMm, layerHeightMm, mirror } = header;
@@ -50,16 +49,10 @@ export async function buildShape(header, readLayer, onProgress = () => {}) {
   for (let slice = 0; slice < depth; slice += 1) {
     const first = slice * perSlice;
     const count = Math.min(perSlice, layerCount - first);
-    const picks = Math.min(SAMPLES, count);
-    const sums = new Uint16Array(area);
-    for (let i = 0; i < picks; i += 1) {
-      const data = await readLayer(first + Math.floor(((i + 0.5) * count) / picks));
-      const { pixels } = decodeLayer(data, { width, height, scale });
-      for (let at = 0; at < area; at += 1) sums[at] += pixels[at];
-    }
+    const { pixels } = decodeLayer(await readLayer(first + Math.floor(count / 2)), { width, height, scale });
+    pixels.copy(whole, slice * area);
     for (let at = 0; at < area; at += 1) {
-      if (!sums[at]) continue;
-      whole[slice * area + at] = Math.round(sums[at] / picks);
+      if (!pixels[at]) continue;
       const [x, y] = [at % plate[0], Math.floor(at / plate[0])];
       if (x < box.left) box.left = x;
       if (x > box.right) box.right = x;
@@ -83,21 +76,21 @@ export async function buildShape(header, readLayer, onProgress = () => {}) {
   };
 }
 
-/** Do it in a thread of its own: it takes seconds, and the page should not wait. */
-export function startShape(path, header, layers) {
-  const job = { progress: 0, result: null, error: null };
-  const worker = new Worker(new URL('./shape-worker.js', import.meta.url), { workerData: { path, header, layers } });
-  worker.on('message', ({ progress, info, packed }) => {
-    if (packed) job.result = { info, packed: Buffer.from(packed) };
-    else job.progress = progress;
+/**
+ * Do it in a thread of its own: it takes seconds, and the page should not wait.
+ * `source` has the file's `header`, and its `path` here or its `url` on the printer.
+ * `done` resolves with `{ info, packed }`, where `packed` is gzipped.
+ */
+export function startShape(source) {
+  const worker = new Worker(new URL('./shape-worker.js', import.meta.url), { workerData: source });
+  const job = { progress: 0, stop: () => worker.terminate() };
+  job.done = new Promise((resolve, reject) => {
+    worker.on('message', ({ progress, info, packed }) => {
+      if (!packed) job.progress = progress;
+      else resolve({ info, packed: Buffer.from(packed) });
+    });
+    worker.on('error', reject);
+    worker.on('exit', () => reject(new Error('stopped')));
   });
-  worker.on('error', (error) => {
-    console.warn(`shape: ${error.message}`);
-    job.error = new Error('Could not build the 3D view from this file');
-  });
-  worker.on('exit', () => {
-    if (!job.result) job.error ??= new Error('Could not build the 3D view from this file');
-  });
-  job.stop = () => worker.terminate();
   return job;
 }

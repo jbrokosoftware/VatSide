@@ -38,7 +38,9 @@ The server holds one connection to each printer and shares it with every browser
 | `src/camera.js` | Shares a camera stream through ffmpeg |
 | `src/relay.js` | Stands between ffmpeg and the printer's camera, so the printer always hears a goodbye |
 | `src/layers.js`, `src/goo.js` | Layer pictures and slicer details, read from the print file |
-| `src/shape.js`, `src/shape-worker.js` | Builds the 3D view from the print file |
+| `src/shapes.js` | Files in 3D: reading one at a time, and keeping them |
+| `src/shape.js`, `src/shape-worker.js` | Builds the 3D view from single layers |
+| `src/reader.js` | Finds single layers in a print file without reading all of it |
 | `src/totals.js` | Totals over past prints |
 | `src/static.js` | Loads and compresses the page's files at startup |
 
@@ -56,6 +58,7 @@ The server holds one connection to each printer and shares it with every browser
 | `public/prints.js`, `health.js` | Prints and Printer tabs |
 | `public/alerts.js` | Notifications card and its dialog |
 | `public/files.js` | List of files, deleting one, and uploads |
+| `public/file-model.js` | The dialog that shows a file in 3D |
 | `public/start.js` | The dialog that starts a print, and the waiting print |
 | `public/pin.js` | Setting the PIN |
 | `public/region.js` | Setting the time zone and currency |
@@ -104,7 +107,8 @@ In `DATA_DIR`:
 | `printers/ID/settings.json` | Temperature limits |
 | `printers/ID/queue.json` | The waiting print |
 | `printers/ID/following.json` | What the notifications are keeping track of |
-| `printers/ID/current-print.goo` | A copy of the file being printed |
+| `printers/ID/current-print.goo` | A copy of the file being printed, made when somebody opens the layer view |
+| `printers/ID/shapes/` | Files in 3D, 1 or 2 MB each |
 
 An older version, for one printer, kept these in `DATA_DIR` itself. They are moved at the first
 start, and that printer is called `first`. Going back to such a version means moving them back.
@@ -142,7 +146,8 @@ running app does not.
 | Host networking in Docker | The printer sends video back over UDP to ports on the host, and a search does not get out of Docker's own network |
 | Fixed UDP port range | Keeps a firewall rule small, for a printer on another network |
 | Layer pictures from the print file | The printer offers no picture of the current layer. The file is copied once per print, about 30 seconds for 90 MB, and only the current one is kept |
-| 3D view from the same copy | The layers are stacked into a block of 0.43 mm cubes, about 2 seconds of work and 1 MB to send. The browser's graphics card draws it directly, so there is no 3D library. Finer details than that are lost |
+| 3D view from a part of the file | The layers are stacked into a block of 0.43 mm cubes, 1 or 2 MB to send, and one layer in nine is enough for that. A layer says how high it is, so the app guesses where one is in the file, reads a little there and looks which one it found. That is about a fifth of the file: half a minute instead of minutes over weak Wi-Fi. The browser's graphics card draws the block directly, so there is no 3D library. Finer details are lost |
+| Every 3D view is kept | It depends only on the file, so it is made once. An upload passes through this server, so its view is made then, without asking the printer. The newest 60 are kept |
 | Damaged or unknown layers are refused | Each layer's checksum and pixel count are checked. No picture is better than a wrong one |
 | Temperature history in one text file | One line a minute is about 11 MB a year, so it needs no database. Damaged lines are skipped, and old ones are removed at startup |
 | The chart has three colours | The room, the UV light and the light cooling down share one sensor. One line would look like the room jumping 13 °C at every print |
@@ -195,12 +200,13 @@ They use Node's built-in runner and need no printer, ffmpeg or internet.
 | `test/queue.test.js` | When a waiting print starts, waits or is cancelled, restarts, and never starting twice |
 | `test/region.test.js` | Time zone and currency: saving, refusing nonsense, and what the server's settings do |
 | `test/pin.test.js` | Setting, changing and guessing the PIN |
-| `test/setup.test.js` | The whole app: finding two printers, keeping them apart, naming and removing them, starting and deleting on the right one, `PRINTER_IP`, and moving the data of an older version |
+| `test/setup.test.js` | The whole app: finding two printers, keeping them apart, naming and removing them, starting and deleting on the right one, a file in 3D before and during its print, `PRINTER_IP`, and moving the data of an older version |
 | `test/finder.test.js` | Searching, reading the answers, and which addresses are accepted |
 | `test/camera.test.js` | Cutting the video stream into whole frames, and switching the camera off |
 | `test/relay.test.js` | Saying goodbye to the printer's camera, whatever ffmpeg does |
 | `test/goo.test.js` | Decoding layers, refusing damaged ones, showing a layer during the copy |
-| `test/shape.test.js` | Stacking layers into the 3D view, and building it from a copied file |
+| `test/shape.test.js` | Stacking layers into the 3D view |
+| `test/shapes.test.js` | Finding layers in files of all kinds, reading only a part, keeping the result, and one file at a time |
 | `test/totals.test.js` | Resin, cost and slicer accuracy |
 | `test/demo.test.js` | Connecting, listing and deleting files, starting, pausing and stopping, against each demo printer, and one that is busy after an upload |
 | `test/notice.test.js` | The license notice in every code file |

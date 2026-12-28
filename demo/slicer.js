@@ -61,6 +61,7 @@ export async function build(sliced, { screen, plate }) {
     // Pairs of layers are the same, which halves the work.
     if (layer % 2 === 0) data = encodeLayer(file, (layer + 1) * LAYER_MM, screen, plate);
     const head = Buffer.alloc(70);
+    head.writeFloatBE((layer + 1) * LAYER_MM, 6);
     head.write('\r\n', 64, 'latin1');
     head.writeUInt32BE(data.length, 66);
     parts.push(head, data, Buffer.from('\r\n'));

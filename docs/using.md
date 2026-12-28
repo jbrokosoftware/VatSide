@@ -111,6 +111,8 @@ never starts a print, and it is refused while the printer is busy or when the na
 taken. The printer checks a new file before it can be printed, which takes a while for a large
 one. The page says so and waits.
 
+The cube beside a file shows it [in 3D](#prints-in-3d), with its supports, before you print it.
+
 The bin beside a file deletes it from the printer, after asking you to confirm. This cannot be
 undone. During a print you can delete any file except the one being printed. A file that is
 waiting to be printed stays too.
@@ -155,15 +157,26 @@ Forgot it? Delete the file and restart the app:
 docker exec vatside rm /data/pin.json && docker restart vatside
 ```
 
-## The print in 3D
+## Prints in 3D
 
-During a print, the Live tab can switch between Camera, Layer and 3D. In 3D the part
+![A file from the list in 3D, with three chess rooks on the build plate](images/file-3d.png)
+
+The cube beside a file on the Prints tab shows it in 3D: every part on the build plate, with
+its supports. This works at any time, also during a print.
+
+During a print, the Live tab can switch between Camera, Layer and 3D. There the part
 already printed is solid, the current layer is pink, and what is still to come is a
-faint ghost on the build plate. It stands the way it does in the slicer. In the printer
-it hangs upside down.
+faint ghost.
 
-- Drag to turn it, pinch to zoom, double-click to start over. With a mouse, hold Ctrl
-  and scroll to zoom. The arrow, plus and minus keys work too.
-- The first look at a print takes about 30 seconds per 100 MB, because the file has to be
-  copied from the printer.
+It stands the way it does in the slicer. In the printer it hangs upside down.
+
+- Drag to turn it. With two fingers, pinch to zoom and drag to move it. Double-click to start
+  over.
+- With a mouse, scroll to zoom, and drag with the right button or with Shift to move it. On the
+  Live tab, hold Ctrl to zoom, because scrolling moves the page. The arrow, plus and minus keys
+  work too.
+- A file that was uploaded in VatSide opens at once. Any other file has to be read from the
+  printer the first time, which takes about half a minute for 100 MB, and longer over weak
+  Wi-Fi. You can close it meanwhile. After that it opens at once too.
 - It shows what the file says, not what the camera sees. A failed print looks fine here.
+- Details smaller than about half a millimetre are lost.
