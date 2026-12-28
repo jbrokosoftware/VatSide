@@ -35,3 +35,9 @@ export async function loadStaticFiles(directory) {
   }
   return files;
 }
+
+/** Another one as soon as any file is different, so an open page can tell that it is outdated. */
+export function versionOf(files) {
+  const all = [...files].map(([path, { etag }]) => `${path} ${etag}`).sort().join('\n');
+  return createHash('sha256').update(all).digest('base64url').slice(0, 16);
+}

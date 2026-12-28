@@ -204,10 +204,11 @@ export class Printer extends EventEmitter {
     return this.#client.request(Cmd.AbortUpload, { Uuid: id, FileName: name });
   }
 
-  /** Delete a file from `fileNames`. Only an idle printer is asked: it reads the file while it prints. */
+  /** Delete a file from `fileNames`, but never the one that is being printed. */
   async deleteFile(name) {
-    this.#refuseFilament();
-    if (!this.state.can?.start || this.#isStarting) throw new Refusal('The printer is busy. Delete the file when it has finished');
+    const names = await this.fileNames();
+    const reason = this.#whyKeep(name, names);
+    if (reason) throw new Refusal(reason);
     const { Ack: ack = 0, ErrData: failed } = await this.#client.request(Cmd.DeleteFiles, { FileList: [`${STORAGE}/${name}`], FolderList: [] });
     if (ack !== 0) throw new Refusal(`The printer refused to delete it (code ${ack})`, 502);
     if (failed?.length) throw new Refusal('The printer could not delete it', 502);
@@ -224,6 +225,18 @@ export class Printer extends EventEmitter {
     } finally {
       this.#starting = false;
     }
+  }
+
+  /** Why a file has to stay for now, or null. A printer reads the file during the whole print. */
+  #whyKeep(name, names) {
+    // Just after a start, the printer may still name the print before it.
+    if (this.#isStarting) return 'A print is just starting. Try again in a minute';
+    const { active, can, job } = this.state;
+    if (!active) return can?.start ? null : 'The printer is busy. Try again when it has finished';
+    const printing = [job.file, this.#tasks.get(job.taskId)?.file].filter(Boolean);
+    if (printing.includes(name)) return 'This file is being printed. You can delete it when the print has finished';
+    const isKnown = printing.length > 0 && printing.every((file) => names.includes(file));
+    return isKnown ? null : 'The app cannot tell which file is being printed. You can delete files when the print has finished';
   }
 
   get #isStarting() {

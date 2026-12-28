@@ -25,6 +25,8 @@ const UPLOAD_STAGES = { receiving: 'Uploading', sending: 'Sending to the printer
 
 /** Files can be listed, and the list will not change by itself. */
 const isSettled = () => state.connected && !state.upload && state.phase !== 'receiving';
+/** This page is sending a file, so it must stay open. */
+export const isUploading = () => uploading;
 const visible = () => document.body.dataset.tab === 'prints';
 
 export function renderFiles(next) {
@@ -33,7 +35,7 @@ export function renderFiles(next) {
   $('upload').hidden = state.readOnly;
   $('upload').disabled = uploading || !state.can?.start || Boolean(state.upload);
   setText($('files-note'), state.active && !state.readOnly
-    ? 'The printer is printing. You can print or delete files when it has finished.'
+    ? 'The printer is printing. The next print can start when it has finished.'
     : 'Files sliced for this printer, stored on it.');
   renderProgress();
   if ($('delete-dialog').open) renderDelete();
@@ -103,7 +105,7 @@ let blocked = '';
 function whyNotDelete() {
   if (!state.connected) return 'The printer is not connected';
   if (state.upload) return 'A file is being uploaded. Wait for it to finish';
-  if (state.active) return 'The printer is printing. You can delete files when it has finished';
+  if (state.active) return state.job?.file === doomed ? 'This file is being printed. You can delete it when the print has finished' : '';
   return state.can?.start ? '' : 'The printer is busy. Wait a moment';
 }
 

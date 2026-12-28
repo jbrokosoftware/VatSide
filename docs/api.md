@@ -28,7 +28,7 @@ An `id` that is not set up any more gives 404.
 | Method and path | Returns |
 |---|---|
 | `GET /api/state` | Current state, with its `id` and `name` |
-| `GET /api/events` | The same state as server-sent events, plus `printers` (as in the list), `queue` (`waiting` and `notice`, or null), `upload`, `readOnly`, `timeZone`, `currency`, `alerts` (`configured`, `offlineMinutes`, `discordId`, `events`), `pinSet` and `printersFixed`. Sent on connect and on every change. If the printer has been removed, it is about the first one: compare the `id` |
+| `GET /api/events` | The same state as server-sent events, plus `printers` (as in the list), `queue` (`waiting` and `notice`, or null), `upload`, `readOnly`, `timeZone`, `currency`, `alerts` (`configured`, `offlineMinutes`, `discordId`, `events`), `pinSet`, `printersFixed` and `version` (another one after an update of the page). Sent on connect and on every change. If the printer has been removed, it is about the first one: compare the `id` |
 | `POST /api/printer` | Changes its `name` (`null` for the printer's own) or its `address`. Anything left out is kept. A new address is refused when `PRINTER_IP` is set |
 | `POST /api/printer/remove` | Removes it from the app, and **deletes its temperature history and limits** |
 | `GET /api/temperature?days=N` | `points`, a list of `[time, average, lowest, highest, kind]` for the last `N` days (1 if left out), and `stepMs`, the time each point covers. `kind` is 0 while the UV light is at work, 1 for a room reading and 2 while the light cools down. Up to a day has every reading, one a minute |
@@ -43,7 +43,7 @@ An `id` that is not set up any more gives 404.
 | `GET /api/files` | `files` on the printer, newest first, with what the slicer noted: `layers`, `estimatedMs`, `resinMl` and more |
 | `GET /api/files/preview?name=F` | PNG picture of a file |
 | `POST /api/files?name=F` | Sends a `.goo` file to the printer. The body is the file, with `Content-Type: application/octet-stream`. For a file in pieces, add `size` (of the whole file) and `offset` to each. It answers when the printer has the file and has checked it, or with 504 if that takes more than 5 minutes |
-| `POST /api/files/delete` | **Deletes `file` from the printer at once.** Only the page asks for confirmation. Refused with 409 while the printer is busy, during an upload, and for a file that is waiting to be printed |
+| `POST /api/files/delete` | **Deletes `file` from the printer at once.** Only the page asks for confirmation. Refused with 409 for the file being printed, for one that is waiting to be printed, during an upload, just after a start, and while the printer is busy with something other than a print |
 | `POST /api/print/start` | **Starts a real print.** `file`, `plateClear` (must be true: you checked the plate), `when` (`now`, or `green` to start when the temperature is green, which is right away if it already is) and `pin` if one is set. Just after an upload the printer is busy, so this can take up to a minute. Answers `waiting`: true if the print is waiting for the temperature |
 | `POST /api/print/unqueue` | Cancels the waiting print, or clears the notice about it |
 | `POST /api/print/pause`, `/resume`, `/stop` | `{ "ok": true }`. **These act on the real printer at once.** Only the page asks for confirmation |
