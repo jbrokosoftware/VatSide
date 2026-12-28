@@ -37,11 +37,12 @@ An `id` that is not set up any more gives 404.
 | `POST /api/settings` | Saves all five limits: `redBelow`, `greenFrom`, `greenTo`, `redAbove`, `sensorOffset` |
 | `GET /api/camera/frame?after=N` | Next JPEG after frame `N`, with its number in `X-Frame-Number`. 204 if none arrives within 15 seconds. Asking turns the camera on |
 | `GET /api/layer` | PNG of the current layer, or 202 with `progress` (0 to 1) while the print file is being copied |
-| `GET /api/shape` | The current print in 3D: one byte per cube, 0 to 255 for how full it is, row by row from the plate up. `X-Shape` has the layout as JSON. 202 with `stage` (`copying` or `building`) and `progress` until it is ready |
+| `GET /api/shape` | The current print in 3D: one byte per cube, 0 to 255 for how full it is, row by row from the plate up. `X-Shape` has the layout as JSON. 202 with `stage` and `progress` until it is ready: `reading` the file from the printer, or `waiting` while it reads another one. Ask again about once a second |
 | `GET /api/tasks/{id}/thumbnail` | BMP picture of a past print |
 | `GET /api/tasks/{id}/timelapse` | MP4 video, with range requests for seeking |
 | `GET /api/files` | `files` on the printer, newest first, with what the slicer noted: `layers`, `estimatedMs`, `resinMl` and more |
 | `GET /api/files/preview?name=F` | PNG picture of a file |
+| `GET /api/files/shape?name=F` | A file in 3D, in the same form as `/api/shape` |
 | `POST /api/files?name=F` | Sends a `.goo` file to the printer. The body is the file, with `Content-Type: application/octet-stream`. For a file in pieces, add `size` (of the whole file) and `offset` to each. It answers when the printer has the file and has checked it, or with 504 if that takes more than 5 minutes |
 | `POST /api/files/delete` | **Deletes `file` from the printer at once.** Only the page asks for confirmation. Refused with 409 for the file being printed, for one that is waiting to be printed, during an upload, just after a start, and while the printer is busy with something other than a print |
 | `POST /api/print/start` | **Starts a real print.** `file`, `plateClear` (must be true: you checked the plate), `when` (`now`, or `green` to start when the temperature is green, which is right away if it already is) and `pin` if one is set. Just after an upload the printer is busy, so this can take up to a minute. Answers `waiting`: true if the print is waiting for the temperature |

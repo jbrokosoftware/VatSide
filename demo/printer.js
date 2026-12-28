@@ -318,10 +318,12 @@ export class DemoPrinter {
     const name = path.startsWith(FOLDER) ? path.slice(FOLDER.length) : null;
     if (!this.#stores(name)) return res.writeHead(404).end();
     const [, from, to] = req.headers.range?.match(/^bytes=(\d+)-(\d+)$/) ?? [];
+    const send = (data, size) => res.writeHead(206, { 'Content-Range': `bytes ${from}-${to}/${size}` }).end(data.subarray(Number(from), Number(to) + 1));
     const header = headerOf(this.#files.get(name));
-    if (from !== undefined && Number(to) < header.length) return res.writeHead(206).end(header.subarray(Number(from), Number(to) + 1));
+    // The list of files needs only this, so the rest can wait.
+    if (Number(from) === 0 && Number(to) > 0 && Number(to) < header.length) return send(header, '*');
     const whole = await this.whole(name);
-    if (from !== undefined) return res.writeHead(206).end(whole.subarray(Number(from), Number(to) + 1));
+    if (from !== undefined) return send(whole, whole.length);
     res.writeHead(200, { 'Content-Length': whole.length }).end(whole);
   }
 

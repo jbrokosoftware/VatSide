@@ -13,6 +13,7 @@ import { Printer } from './printer.js';
 import { PrintQueue } from './queue.js';
 import { Refusal } from './refusal.js';
 import { SettingsStore } from './settings.js';
+import { Shapes } from './shapes.js';
 import { TemperatureLog } from './temperatures.js';
 
 /**
@@ -41,7 +42,8 @@ export class Machine extends EventEmitter {
       disable: () => this.printer.disableVideo(),
     });
     this.layers = new LayerPictures(directory);
-    this.files = new PrintFiles(directory, this.printer);
+    this.shapes = new Shapes(directory);
+    this.files = new PrintFiles(directory, this.printer, this.shapes);
     this.alerts = new Alerts(directory, webhook, { timeZone, isOneOfSeveral });
     this.queue = new PrintQueue(directory, {
       start: (file) => this.printer.startPrint(file),
@@ -121,6 +123,7 @@ export class Machine extends EventEmitter {
     await this.camera.close();
     await this.alerts.stop();
     await this.layers.close();
+    await this.shapes.close();
     await this.files.close();
     this.printer.stop();
     await this.temperatures.close();

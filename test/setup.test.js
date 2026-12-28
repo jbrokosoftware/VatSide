@@ -127,6 +127,35 @@ test('deletes a file from the printer that was asked, and never one that waits t
   assert.deepEqual(deletes(), [0, 1]);
 }));
 
+test('shows a file in 3D before it is printed, and the print from the same model', () => withTwo(async ({ demos: [, saturn], addresses, start }) => {
+  const app = await start({ PRINTER_IP: addresses.join() });
+  const id = (await app.get('/api/printers')).printers[1].id;
+  await app.until((state) => state.can?.start, id);
+  const name = 'chess_rooks_202612150920.goo';
+  const look = async (path) => {
+    const response = await fetch(`${app.url}${path}printer=${id}`);
+    const body = Buffer.from(await response.arrayBuffer());
+    return response.status === 200 ? { status: 200, body, ...JSON.parse(response.headers.get('X-Shape')) } : { status: response.status, ...JSON.parse(body) };
+  };
+  for (const bad of ['', 'no.goo', '..%2F..%2Fetc%2Fpasswd']) assert.equal((await look(`/api/files/shape?name=${bad}&`)).status, 404);
+  assert.equal((await look('/api/shape?')).status, 404);
+
+  let shape;
+  const stages = new Set();
+  while ((shape = await look(`/api/files/shape?name=${name}&`)).status === 202) {
+    stages.add(shape.stage);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  assert.deepEqual([shape.status, [...stages]], [200, ['reading']]);
+  assert.equal(shape.body.length, shape.size[0] * shape.size[1] * shape.size[2]);
+  assert.ok(shape.body.some((cube) => cube === 255));
+
+  saturn.start(name);
+  await app.until((state) => state.active && state.job.hasLayers, id);
+  const print = await look('/api/shape?');
+  assert.ok(print.status === 200 && print.body.equals(shape.body)); // At once, without reading the file again.
+}));
+
 test('starts without a printer, finds two, and keeps them apart', () => withTwo(async ({ directory, demos, addresses, start }) => {
   let app = await start();
   assert.equal((await app.get('/api/state')).address, null);
