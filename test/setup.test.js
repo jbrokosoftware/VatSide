@@ -77,6 +77,56 @@ async function withTwo(run) {
 }
 const exists = (path) => access(path).then(() => true, () => false);
 
+test('a print for green starts right away in a green room, and otherwise when it turns green', () => withTwo(async ({ demos, addresses, start }) => {
+  const [mars, saturn] = demos;
+  const starts = (demo) => demo.commands.filter(([command]) => command === 128).length;
+  saturn.temperature = 18;
+  const app = await start({ PRINTER_IP: addresses.join() });
+  const { printers: [warm, cold] } = await app.get('/api/printers');
+  const order = async ({ id }) => {
+    await app.until((state) => state.can?.start && state.historyKnown && state.readiness.basis === 'now', id);
+    const { files } = await app.get(`/api/files?printer=${id}`);
+    return app.post(`/api/print/start?printer=${id}`, { file: files[0].name, plateClear: true, when: 'green' });
+  };
+
+  assert.deepEqual(await order(warm), [200, { ok: true, waiting: false }]);
+  assert.equal(starts(mars), 1);
+
+  assert.deepEqual(await order(cold), [200, { ok: true, waiting: true }]);
+  assert.equal(starts(saturn), 0);
+  saturn.temperature = 25.8;
+  await app.until((state) => state.active, cold.id);
+  assert.equal(starts(saturn), 1);
+}));
+
+test('deletes a file from the printer that was asked, and never one that waits to be printed', () => withTwo(async ({ demos, addresses, start }) => {
+  const deletes = () => demos.map((demo) => demo.commands.filter(([command]) => command === 259).length);
+  demos[1].temperature = 18;
+  let app = await start({ PRINTER_IP: addresses.join() });
+  const { printers: [mars, saturn] } = await app.get('/api/printers');
+  for (const { id } of [mars, saturn]) await app.until((state) => state.can?.start && state.historyKnown && state.readiness.basis === 'now', id);
+  const names = async ({ id }) => (await app.get(`/api/files?printer=${id}`)).files.map(({ name }) => name);
+  const remove = (query, body, headers) => app.post(`/api/files/delete${query}`, body, headers);
+  const [waiting, other, ...rest] = await names(saturn);
+  const at = `?printer=${saturn.id}`;
+
+  assert.equal((await remove('', { file: other }))[0], 400);
+  assert.equal((await remove(at, { file: other }, { Origin: 'http://elsewhere.example' }))[0], 403);
+  for (const file of [undefined, null, 5, '', '../a.goo', 'no.goo']) assert.equal((await remove(at, { file }))[0], 404);
+  assert.deepEqual((await app.post(`/api/print/start${at}`, { file: waiting, plateClear: true, when: 'green' }))[1], { ok: true, waiting: true });
+  const [status, { error }] = await remove(at, { file: waiting });
+  assert.deepEqual([status, /waiting/.test(error)], [409, true]);
+  assert.deepEqual(deletes(), [0, 0]);
+
+  assert.deepEqual(await remove(at, { file: other }), [200, { ok: true }]);
+  assert.deepEqual([deletes(), await names(saturn)], [[0, 1], [waiting, ...rest]]);
+  assert.ok((await names(mars)).includes(other));
+
+  app = await start({ PRINTER_IP: addresses.join(), READ_ONLY: 'true' });
+  assert.equal((await remove(at, { file: waiting }))[0], 403);
+  assert.deepEqual(deletes(), [0, 1]);
+}));
+
 test('starts without a printer, finds two, and keeps them apart', () => withTwo(async ({ directory, demos, addresses, start }) => {
   let app = await start();
   assert.equal((await app.get('/api/state')).address, null);

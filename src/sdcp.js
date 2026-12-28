@@ -16,6 +16,7 @@ export const Cmd = {
   Resume: 131,
   AbortUpload: 255,
   Files: 258,
+  DeleteFiles: 259,
   HistoryIds: 320,
   HistoryDetails: 321,
   Video: 386,

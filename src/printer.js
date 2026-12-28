@@ -204,17 +204,30 @@ export class Printer extends EventEmitter {
     return this.#client.request(Cmd.AbortUpload, { Uuid: id, FileName: name });
   }
 
+  /** Delete a file from `fileNames`. Only an idle printer is asked: it reads the file while it prints. */
+  async deleteFile(name) {
+    this.#refuseFilament();
+    if (!this.state.can?.start || this.#isStarting) throw new Refusal('The printer is busy. Delete the file when it has finished');
+    const { Ack: ack = 0, ErrData: failed } = await this.#client.request(Cmd.DeleteFiles, { FileList: [`${STORAGE}/${name}`], FolderList: [] });
+    if (ack !== 0) throw new Refusal(`The printer refused to delete it (code ${ack})`, 502);
+    if (failed?.length) throw new Refusal('The printer could not delete it', 502);
+  }
+
   /** Start printing a file from `fileNames`. */
   async startPrint(name) {
     this.#refuseFilament();
     if (!this.state.can?.start) throw new Refusal('The printer cannot start a print right now');
-    if (this.#starting || Date.now() - this.#startSentAt < START_SETTLE_MS) throw new Refusal('A print is already being started');
+    if (this.#isStarting) throw new Refusal('A print is already being started');
     this.#starting = true;
     try {
       await this.#sendStart(name, Date.now() + BUSY_WAIT_MS);
     } finally {
       this.#starting = false;
     }
+  }
+
+  get #isStarting() {
+    return this.#starting || Date.now() - this.#startSentAt < START_SETTLE_MS;
   }
 
   async #sendStart(name, giveUpAt) {

@@ -28,7 +28,7 @@ The server holds one connection to each printer and shares it with every browser
 | `src/sdcp.js` | Connection to the printer |
 | `src/model.js` | Turns printer data into what the page shows |
 | `src/readiness.js` | Temperature check |
-| `src/files.js` | Files on the printer, and passing on uploads |
+| `src/files.js` | Files on the printer: listing, deleting, and passing on uploads |
 | `src/queue.js` | A print that waits for the temperature |
 | `src/pin.js` | The optional PIN for starting prints |
 | `src/refusal.js` | Errors that explain why something was not done |
@@ -55,7 +55,7 @@ The server holds one connection to each printer and shares it with every browser
 | `public/climate.js`, `chart.js` | Temperature card, limits, chart |
 | `public/prints.js`, `health.js` | Prints and Printer tabs |
 | `public/alerts.js` | Notifications card and its dialog |
-| `public/files.js` | List of files and uploads |
+| `public/files.js` | List of files, deleting one, and uploads |
 | `public/start.js` | The dialog that starts a print, and the waiting print |
 | `public/pin.js` | Setting the PIN |
 | `public/region.js` | Setting the time zone and currency |
@@ -188,18 +188,18 @@ They use Node's built-in runner and need no printer, ffmpeg or internet.
 | `test/temperatures.test.js` | Keeping history across restarts, damaged files, long ranges |
 | `test/settings.test.js` | Refusing bad limits, saving, and recovering from a damaged file |
 | `test/alerts.test.js` | Which messages are sent and when, their format, naming one of several printers, restarts, retries, and keeping the webhook address secret |
-| `test/files.test.js` | File names, uploads in pieces, refused and broken uploads, against a small fake printer |
+| `test/files.test.js` | File names, uploads in pieces, refused and broken uploads, a slow check, and deleting, against a small fake printer |
 | `test/queue.test.js` | When a waiting print starts, waits or is cancelled, restarts, and never starting twice |
 | `test/region.test.js` | Time zone and currency: saving, refusing nonsense, and what the server's settings do |
 | `test/pin.test.js` | Setting, changing and guessing the PIN |
-| `test/setup.test.js` | The whole app: finding two printers, keeping them apart, naming and removing them, `PRINTER_IP`, and moving the data of an older version |
+| `test/setup.test.js` | The whole app: finding two printers, keeping them apart, naming and removing them, starting and deleting on the right one, `PRINTER_IP`, and moving the data of an older version |
 | `test/finder.test.js` | Searching, reading the answers, and which addresses are accepted |
 | `test/camera.test.js` | Cutting the video stream into whole frames, and switching the camera off |
 | `test/relay.test.js` | Saying goodbye to the printer's camera, whatever ffmpeg does |
 | `test/goo.test.js` | Decoding layers, refusing damaged ones, showing a layer during the copy |
 | `test/shape.test.js` | Stacking layers into the 3D view, and building it from a copied file |
 | `test/totals.test.js` | Resin, cost and slicer accuracy |
-| `test/demo.test.js` | Connecting, listing files, starting, pausing and stopping, against each demo printer, and one that is busy after an upload |
+| `test/demo.test.js` | Connecting, listing and deleting files, starting, pausing and stopping, against each demo printer, and one that is busy after an upload |
 | `test/notice.test.js` | The license notice in every code file |
 | `test/logo.test.js` | Every version of the logo is the one the script draws |
 | `test/mark.test.js` | Marking a picture without changing what is drawn |

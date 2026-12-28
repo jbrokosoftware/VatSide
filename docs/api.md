@@ -42,8 +42,9 @@ An `id` that is not set up any more gives 404.
 | `GET /api/tasks/{id}/timelapse` | MP4 video, with range requests for seeking |
 | `GET /api/files` | `files` on the printer, newest first, with what the slicer noted: `layers`, `estimatedMs`, `resinMl` and more |
 | `GET /api/files/preview?name=F` | PNG picture of a file |
-| `POST /api/files?name=F` | Sends a `.goo` file to the printer. The body is the file, with `Content-Type: application/octet-stream`. For a file in pieces, add `size` (of the whole file) and `offset` to each. It answers when the printer has the file |
-| `POST /api/print/start` | **Starts a real print.** `file`, `plateClear` (must be true: you checked the plate), `when` (`now`, or `green` to wait for the temperature) and `pin` if one is set. Just after an upload the printer is busy, so this can take up to a minute |
+| `POST /api/files?name=F` | Sends a `.goo` file to the printer. The body is the file, with `Content-Type: application/octet-stream`. For a file in pieces, add `size` (of the whole file) and `offset` to each. It answers when the printer has the file and has checked it, or with 504 if that takes more than 5 minutes |
+| `POST /api/files/delete` | **Deletes `file` from the printer at once.** Only the page asks for confirmation. Refused with 409 while the printer is busy, during an upload, and for a file that is waiting to be printed |
+| `POST /api/print/start` | **Starts a real print.** `file`, `plateClear` (must be true: you checked the plate), `when` (`now`, or `green` to start when the temperature is green, which is right away if it already is) and `pin` if one is set. Just after an upload the printer is busy, so this can take up to a minute. Answers `waiting`: true if the print is waiting for the temperature |
 | `POST /api/print/unqueue` | Cancels the waiting print, or clears the notice about it |
 | `POST /api/print/pause`, `/resume`, `/stop` | `{ "ok": true }`. **These act on the real printer at once.** Only the page asks for confirmation |
 | `GET /api/report` | What the printer sends, without names, addresses and IDs, for bug reports |

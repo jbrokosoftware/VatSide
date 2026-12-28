@@ -38,7 +38,7 @@ Commit messages start with what they are: `fix:`, `feat:`, `docs:` or `test:`.
 
 - **Safety first.** Nothing starts, stops or changes a print unless a person asked for it, and
   a print never starts without someone confirming that the plate is empty. A change to
-  starting, pausing, stopping or uploading needs a test.
+  starting, pausing, stopping, uploading or deleting needs a test.
 - **No npm packages** in the app, and no build step for the page.
 - **No tracking, no cloud, no accounts.** The app sends nothing to anyone, except to a webhook
   the user has set.

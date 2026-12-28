@@ -46,8 +46,19 @@ for (const [model, { MachineName, screen, plate }] of Object.entries(PRINTERS)) 
       assert.equal(parseDetails(start).screen, `${screen[0]} × ${screen[1]}`);
       assert.ok(parsePreview(start).length > 1000);
 
+      const other = (await printer.fileNames()).at(-1);
+      await printer.deleteFile(other);
+      assert.deepEqual(demo.commands.find(([command]) => command === 259)[1], { FileList: [`/local/${other}`], FolderList: [] });
+      const left = await printer.fileNames();
+      assert.ok(left.length > 0 && !left.includes(other));
+      await assert.rejects(printer.deleteFile(other), /could not delete/);
+
       await printer.startPrint(name);
+      await assert.rejects(printer.deleteFile(name), /busy/); // It may not say yet that it is printing.
       await until(() => printer.state.active && printer.state.job?.file === name, 'the print shows up');
+      await assert.rejects(printer.deleteFile(name), /busy/);
+      await assert.rejects(printer.deleteFile(left.at(-1)), /busy/);
+      assert.deepEqual(await printer.fileNames(), left);
       assert.deepEqual(demo.commands.find(([command]) => command === 128)[1], { Filename: `/local/${name}`, StartLayer: 0 });
       await assert.rejects(printer.startPrint(name));
 
@@ -70,7 +81,7 @@ for (const [model, { MachineName, screen, plate }] of Object.entries(PRINTERS)) 
 
 /** A printer that is busy for `settleSeconds`, as after an upload. */
 async function busyPrinter(settleSeconds, check) {
-  const demo = new DemoPrinter({ model: 'saturn-4-ultra-16k', settleSeconds, layerSeconds: 0.3 });
+  const demo = new DemoPrinter({ model: 'saturn-4-ultra-16k', settleSeconds, checkSeconds: 0, layerSeconds: 0.3 });
   const port = await demo.listen();
   const printer = new Printer(`127.0.0.1:${port}`, { ...DEFAULTS, current: DEFAULTS }, new TemperatureLog(directory, 1), { busyRetryMs: 100 });
   try {

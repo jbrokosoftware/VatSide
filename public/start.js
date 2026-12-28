@@ -45,6 +45,8 @@ export function renderStart(next) {
 
 // --- The waiting print ------------------------------------------------------
 
+const isGreen = () => state.readiness?.basis === 'now' && state.readiness.level === 'good';
+
 function renderWaiting() {
   const { waiting, notice } = state.queue ?? {};
   $('waiting').hidden = !waiting && !notice;
@@ -56,15 +58,15 @@ function renderWaiting() {
   $('waiting-clear').hidden = state.readOnly;
 }
 
-function waitingText({ startsAt, expiresAt }) {
+function waitingText({ expiresAt }) {
   const until = `It is cancelled if it has not started by ${clockWithDay(expiresAt)}.`;
   if (!state.connected) return `Waiting for the printer to connect. ${until}`;
   if (state.error) return 'The printer reports a problem, so it will not start.';
-  if (startsAt) return `The temperature is green. Starts at about ${clockWithDay(startsAt)} if it stays that way.`;
+  if (isGreen()) return `The temperature is green. Starts as soon as the printer is ready. ${until}`;
   const { basis, celsius, clearAt, preferred } = state.readiness ?? {};
   if (basis !== 'now') return `The sensor is still warm from the last print.${clearAt ? ` It can start after ${clockWithDay(clearAt)}.` : ''} ${until}`;
   const limit = celsius > preferred[1] ? `cools to ${degreesText(preferred[1])}` : `reaches ${degreesText(preferred[0])}`;
-  return `It is ${degreesText(celsius)} now. Starts by itself when the room ${limit} and stays green for 5 minutes. ${until}`;
+  return `It is ${degreesText(celsius)} now. Starts by itself when the room ${limit}. ${until}`;
 }
 
 $('waiting-clear').addEventListener('click', async () => {
@@ -100,7 +102,7 @@ function renderDialog() {
     'The plate is on, empty and clean. The vat has enough resin with nothing floating in it. The cover is closed.',
     last ? `The last print, ${printName(last.file)}, ended ${elapsed(Date.now() - last.endedAt).toLowerCase()}${Date.now() - last.endedAt < 60_000 ? '' : ' ago'}.` : null,
   ].filter(Boolean).join(' '));
-  setText($('print-start'), whenGreen.checked ? 'Wait for green' : sending ? 'Starting' : 'Start print');
+  setText($('print-start'), whenGreen.checked && !isGreen() ? 'Wait for green' : sending ? 'Starting' : 'Start print');
   const before = blocked;
   blocked = waiting ? 'Another print is already waiting. Cancel that one first, on the Live tab' : state.can?.start ? '' : 'The printer cannot start a print right now';
   $('print-start').disabled = sending || Boolean(blocked) || !$('plate-clear').checked;
@@ -124,8 +126,7 @@ export function openStart(chosen) {
   ]);
   $('plate-clear').checked = false;
   $('print-pin').value = '';
-  const isGreen = state.readiness?.basis === 'now' && state.readiness.level === 'good';
-  (isGreen ? whenNow : whenGreen).checked = true;
+  (isGreen() ? whenNow : whenGreen).checked = true;
   $('plate-frame').hidden = true;
   $('plate-note').hidden = false;
   setText($('plate-note'), 'Starting camera');
