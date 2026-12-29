@@ -282,6 +282,10 @@ details[open] summary svg { rotate: 180deg; }
 .files img, .files .no-picture { width: 72px; height: 72px; border-radius: 16px; background: var(--surface-high); object-fit: cover; }
 :is(.files, .found) h3 { font-size: 1.0625rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 :is(.files, .found) p { margin-top: 2px; color: var(--muted); font-size: .9375rem; line-height: 1.35; }
+.files .mark { display: flex; gap: 6px; }
+.mark svg { width: 16px; height: 1.35em; flex: none; stroke-width: 3; }
+.mark.printed svg { color: var(--go); }
+.files .mark.unprinted { color: var(--blue); }
 .files + .muted { margin-top: 12px; }
 .file-buttons { display: flex; gap: 6px; }
 .file-buttons .icon { width: 44px; padding: 0; }
