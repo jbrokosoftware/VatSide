@@ -185,6 +185,20 @@ Put these in `.env` for Docker, or in the environment. Everything else is set on
 
 Logs: `docker logs vatside`
 
+## Reporting a problem
+
+[Open an issue](https://github.com/jbrokosoftware/VatSide/issues/new/choose). **Please include
+screenshots and as many details as you can**, because most problems cannot be seen from here:
+
+- What you did, what you expected, and what happened
+- Screenshots of the page, or a photo of the printer's screen
+- The printer's model and firmware, both on the Printer tab
+- How you run VatSide: Docker or Node.js, and on what computer
+- The log, and the file from Printer, Download a printer report
+
+Issues are public. Look through the pictures and the log first, and leave out webhook addresses
+and anything else private.
+
 ## Not tried on a real printer yet
 
 These work with the demo printer only. Stay next to the printer the first time:

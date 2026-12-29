@@ -5,8 +5,8 @@ Mars 5 Ultra: see [Printers](docs/printers.md). No code needed.
 
 ## Reporting a problem
 
-Open an issue with what you did, what you expected and what happened. Add the printer model
-and firmware, and the report from Printer, Download a printer report.
+Open an issue with screenshots and as many details as you can. The README lists
+[what helps](README.md#reporting-a-problem).
 
 Do not post webhook addresses, your printer's address or pictures you want to keep private.
 

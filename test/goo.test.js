@@ -107,4 +107,10 @@ test('reads what the slicer noted, and leaves out what is missing', () => {
     resinName: 'Grey ABS-Like 3.0', slicedAt: '2026-12-25 16:05:24', screen: '8520 × 4320',
   });
   assert.equal(parsePreview(file).readUInt32BE(16), 290);
+
+  // The weight in grams, and as some slicers note it.
+  for (const weight of [69.8, 69_800]) {
+    file.writeFloatBE(weight, settings + 144);
+    assert.equal(parseDetails(file).resinG, 69.8);
+  }
 });

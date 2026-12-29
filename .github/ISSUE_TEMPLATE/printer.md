@@ -17,6 +17,9 @@ title: "Printer: "
 - Uploading a file (only if you tried it):
 - Start, Pause, Resume, Stop (only if you tried them):
 
+**Screenshots**, above all of what does not work
+
+
 **Printer report**
 
 <!-- On the page: Printer, Download a printer report. Drag the file in here. Names, addresses,
