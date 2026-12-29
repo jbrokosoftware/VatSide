@@ -48,6 +48,12 @@ export function parseHeader(data) {
   return header;
 }
 
+/**
+ * The weight a slicer noted, in grams. Some note it 1,000 times too high. A millilitre
+ * of resin weighs little more than a gram, so that is easy to tell.
+ */
+export const gramsOf = (weight, millilitres) => (weight > millilitres * 100 && millilitres > 0 ? weight / 1000 : weight);
+
 /** What the slicer noted about the print. Anything missing or absurd is null. */
 export function parseDetails(data) {
   const { layerCount, width, height } = parseHeader(data);
@@ -61,7 +67,7 @@ export function parseDetails(data) {
     exposureS: positive(float(26), 2),
     estimatedMs: positive(data.readUInt32BE(SETTINGS_AT + 136) * 1000, 0),
     resinMl: positive(millilitres, 1),
-    resinG: positive(float(144), 1),
+    resinG: positive(gramsOf(float(144), millilitres), 1),
     cost: positive(float(148), 2),
     resinName: text(156, 32),
     slicedAt: text(68, 24),

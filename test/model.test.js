@@ -10,6 +10,8 @@ import { isFinal, lastEnded, phaseOf, readAttributes, readBuildSize, readStatus,
 
 // Frames recorded from real Mars 5 Ultra printers, firmware V1.5.0 and V1.5.1.
 const frames = JSON.parse(await readFile(new URL('fixtures/mars5ultra.json', import.meta.url)));
+// A user's printer report, firmware V1.5.7, taken during a print.
+const saturn = JSON.parse(await readFile(new URL('fixtures/saturn4ultra16k.json', import.meta.url)));
 
 test('names each recorded phase', () => {
   assert.equal(phaseOf(frames.idleV151), 'idle');
@@ -61,11 +63,23 @@ test('reads a finished task', () => {
   assert.equal(task.file, 'bracket.goo');
   assert.equal(task.outcome, 'completed');
   assert.equal(task.settings.resinMl, 40.4);
+  assert.equal(task.settings.resinG, 46.5);
   assert.equal(task.settings.cost, 1.39);
   assert.equal(task.estimatedMs, 9_836_000);
   assert.equal(task.tookMs, 13_663_000);
   assert.equal(task.hasTimelapse, true);
   assert.equal(readBuildSize(frames.task), '153 × 78 × 165');
+});
+
+test('reads the report of a Saturn 4 Ultra 16K', () => {
+  const task = readTask(saturn.pastPrint);
+  const state = readStatus(saturn.status, task);
+  assert.deepEqual([state.phase, state.job.layer, state.job.totalLayers], ['lifting', 268, 1195]);
+  assert.deepEqual(state.temperature, { led: 29.3, vat: 25, chamber: null });
+  assert.equal(readAttributes(saturn.attributes).screen, '15120 × 6230');
+  assert.equal(readBuildSize(saturn.pastPrint), '212 × 118 × 220');
+  // It gives the weight 1,000 times too high: 16428.9 for 16.4 ml.
+  assert.deepEqual([task.settings.resinMl, task.settings.resinG], [16.4, 16.4]);
 });
 
 test('finds the print that ended last, once its record is final', () => {

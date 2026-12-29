@@ -113,6 +113,9 @@ Seen by others on a Saturn 4 Ultra 16K, firmware V1.5.6:
 - If the program that shows the camera ends without saying goodbye, the viewer count stays up
   until the printer is switched off and on. At two viewers the camera is stuck.
 - Opening the camera during the first layers can block it while a time-lapse is on.
+- Its record of a print can give the resin's weight 1,000 times too high (V1.5.7). It is the
+  volume again in another unit, so it probably comes from the slicer, and other printers may
+  show it too.
 
 What VatSide does about these:
 
@@ -124,3 +127,4 @@ What VatSide does about these:
   can still leave the camera open.
 - On the Saturn 4 Ultra and the Saturn 4 Ultra 16K the camera stays off until layer 3 while a
   time-lapse is on.
+- A weight that no resin can have is divided by 1,000.
