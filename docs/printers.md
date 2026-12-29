@@ -6,7 +6,7 @@
 |---|---|
 | Mars 5 Ultra | **Tested**, on firmware V1.5.0 and V1.5.1 |
 | Mars 5, Saturn 4, Saturn 4 Ultra | **Should work, not tested.** Another project reports that they speak the same protocol |
-| Saturn 4 Ultra 16K | **Should work, not tested.** [Notes from a real one](https://github.com/alfiedennen/sdcp-saturn-4-ultra) show that it answers the commands this app uses |
+| Saturn 4 Ultra 16K | **Works for watching prints**, on firmware V1.5.7: connection, camera, temperature, past prints, layers and 3D, [reported by a user](https://github.com/jbrokosoftware/VatSide/issues/6). Uploading, starting, pausing and stopping are **not tried yet**, but [notes from a real one](https://github.com/alfiedennen/sdcp-saturn-4-ultra) show that it answers those commands |
 | Mars 3, Mars 4 Ultra, Saturn 2, Saturn 3 Ultra, Jupiter SE | **Does not work yet.** They speak an older version of the protocol, over MQTT |
 | Jupiter 2 | **Unknown** |
 | Centauri Carbon | **Not a resin printer.** Uploads and starting a print are switched off, because others report that the start command crashes it |

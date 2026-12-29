@@ -9,8 +9,10 @@ SDCP protocol, with no cloud and no account.
 
 ![The Live tab with two printers: camera, progress and temperature history](docs/images/live.png)
 
-> **Tested on one printer only, the Mars 5 Ultra.** The Mars 5 and the Saturn 4 family should
-> work, but nobody has tried them yet. If you have one, [please tell us how it goes](docs/printers.md).
+> **Tested on a Mars 5 Ultra.** A user [reports](https://github.com/jbrokosoftware/VatSide/issues/6) that
+> watching prints works on a Saturn 4 Ultra 16K too. Uploading and controlling a print have not been
+> tried there yet. The Mars 5, Saturn 4 and Saturn 4 Ultra should work, but nobody has tried them.
+> If you have one, [please tell us how it goes](docs/printers.md).
 
 ## What it does
 
