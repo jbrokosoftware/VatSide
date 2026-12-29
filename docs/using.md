@@ -111,6 +111,12 @@ never starts a print, and it is refused while the printer is busy or when the na
 taken. The printer checks a new file before it can be printed, which takes a while for a large
 one. The page says so and waits.
 
+Each file says whether you printed it before. A green check means that it was printed to the end,
+with the day of the last time. A blue ring means that it is still to be printed: it never was, or its
+prints failed or were stopped. This comes from the past prints that the printer keeps, so it also
+counts prints started without VatSide. A new file with the name of an old one counts as not
+printed, unless it has exactly as many layers.
+
 The cube beside a file shows it [in 3D](#prints-in-3d), with its supports, before you print it.
 
 The bin beside a file deletes it from the printer, after asking you to confirm. This cannot be

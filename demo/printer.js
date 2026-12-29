@@ -212,7 +212,7 @@ export class DemoPrinter {
   #addHistory() {
     // File, days ago, share printed, result (1 done, 2 failed, 3 stopped), reason.
     const past = [
-      ['twisted_vase_202612112045.goo', 12.2, 1, 1, 0], ['chess_rooks_202612150920.goo', 10.1, 0.31, 2, 8], ['chess_rooks_202612150920.goo', 9.2, 1, 1, 0],
+      ['gyroid_ball_202612181410.goo', 12.2, 1, 1, 0], ['chess_rooks_202612150920.goo', 10.1, 0.31, 2, 8], ['chess_rooks_202612150920.goo', 9.2, 1, 1, 0],
       ['gyroid_ball_202612181410.goo', 6.4, 1, 1, 0], ['desk_set_202612201830.goo', 3.3, 0.12, 3, 0], ['gyroid_ball_202612181410.goo', 1.2, 1, 1, 0],
     ];
     for (const [name, days, share, status, reason] of past) {

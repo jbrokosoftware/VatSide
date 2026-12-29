@@ -58,6 +58,7 @@ The server holds one connection to each printer and shares it with every browser
 | `public/prints.js`, `health.js` | Prints and Printer tabs |
 | `public/alerts.js` | Notifications card and its dialog |
 | `public/files.js` | List of files, deleting one, and uploads |
+| `public/printed.js` | Which files were printed before |
 | `public/file-model.js` | The dialog that shows a file in 3D |
 | `public/start.js` | The dialog that starts a print, and the waiting print |
 | `public/pin.js` | Setting the PIN |
@@ -208,6 +209,7 @@ They use Node's built-in runner and need no printer, ffmpeg or internet.
 | `test/shape.test.js` | Stacking layers into the 3D view |
 | `test/shapes.test.js` | Finding layers in files of all kinds, reading only a part, keeping the result, and one file at a time |
 | `test/totals.test.js` | Resin, cost and slicer accuracy |
+| `test/printed.test.js` | Which files were printed before, are only half done, or are new under an old name |
 | `test/demo.test.js` | Connecting, listing and deleting files, starting, pausing and stopping, against each demo printer, and one that is busy after an upload |
 | `test/notice.test.js` | The license notice in every code file |
 | `test/logo.test.js` | Every version of the logo is the one the script draws |

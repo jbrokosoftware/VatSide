@@ -13,11 +13,15 @@ const OUTCOMES = { completed: 'Completed', failed: 'Failed', stopped: 'Stopped',
 const FIRST_SHOWN = 8;
 
 let tasks = [];
+let known = false;
 let showAll = false;
 
+/** Past prints, newest first, or null while the printer has not told them yet. */
+export const pastPrints = () => (known ? tasks : null);
+
 export async function loadPrints() {
-  const { tasks: loaded, totals } = await getJson(ofPrinter('/api/history'));
-  tasks = loaded;
+  const { totals, ...loaded } = await getJson(ofPrinter('/api/history'));
+  ({ known, tasks } = loaded);
   renderTotals(totals);
   renderHistory();
 }

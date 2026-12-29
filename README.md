@@ -17,7 +17,7 @@ SDCP protocol, with no cloud and no account.
 - **Live camera**, with full screen and photos
 - **Prints in 3D**, read from the print file. Look at any file before you print it, and during a print see what is done, the current layer, and what is still to come
 - **Temperature check** in green, yellow or red, with up to a year of history
-- **Upload, print and delete files.** A print can wait until the room is warm enough
+- **Upload, print and delete files.** Each one says whether it was printed before. A print can wait until the room is warm enough
 - **More than one printer.** Each has a tab with its name and progress, and its own history and limits
 - **Past prints** with time, resin, cost, time-lapse and why one failed
 - **Notifications** through Discord, Slack, Home Assistant or any other webhook

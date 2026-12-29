@@ -32,7 +32,7 @@ An `id` that is not set up any more gives 404.
 | `POST /api/printer` | Changes its `name` (`null` for the printer's own) or its `address`. Anything left out is kept. A new address is refused when `PRINTER_IP` is set |
 | `POST /api/printer/remove` | Removes it from the app, and **deletes its temperature history and limits** |
 | `GET /api/temperature?days=N` | `points`, a list of `[time, average, lowest, highest, kind]` for the last `N` days (1 if left out), and `stepMs`, the time each point covers. `kind` is 0 while the UV light is at work, 1 for a room reading and 2 while the light cools down. Up to a day has every reading, one a minute |
-| `GET /api/history` | `tasks` (newest first) and `totals` |
+| `GET /api/history` | `tasks` (newest first) and `totals`. `known` is false until the printer has told them |
 | `GET /api/settings` | `current` and `defaults` |
 | `POST /api/settings` | Saves all five limits: `redBelow`, `greenFrom`, `greenTo`, `redAbove`, `sensorOffset` |
 | `GET /api/camera/frame?after=N` | Next JPEG after frame `N`, with its number in `X-Frame-Number`. 204 if none arrives within 15 seconds. Asking turns the camera on |

@@ -45,14 +45,17 @@ export function monthDay(time) {
   return date.toLocaleDateString([], { month: 'short', day: 'numeric', year });
 }
 
-/** "Today", "Yesterday" or "Dec 19", with the year when it is not this one. */
-export function recentDate(time) {
+/** "today", "yesterday" or "Dec 19", with the year when it is not this one. */
+export function recentDay(time) {
   const now = new Date();
   const days = Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(time).setHours(0, 0, 0, 0)) / 86_400_000);
-  if (days === 0) return 'Today';
-  if (days === 1) return 'Yesterday';
+  if (days === 0) return 'today';
+  if (days === 1) return 'yesterday';
   return monthDay(time);
 }
+
+/** The same to begin a line with: "Today", "Yesterday" or "Dec 19". */
+export const recentDate = (time) => capitalized(recentDay(time));
 
 /** A readable title from a slicer file name: no extension, underscores or date stamp. */
 export function printName(file) {

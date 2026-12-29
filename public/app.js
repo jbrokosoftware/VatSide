@@ -32,6 +32,12 @@ const refresh = (load) => {
   if (state?.id) load().catch(() => {});
 };
 
+/** Past prints, and with them which files were printed before. */
+async function loadHistory() {
+  await loadPrints();
+  renderFiles(state);
+}
+
 // --- Live updates -----------------------------------------------------------
 
 let events = null;
@@ -84,13 +90,13 @@ function update(next) {
   renderRegion(state);
   renderFinder(state);
 
-  // Past prints change when the printer connects and when a print ends. Their costs follow the currency.
-  const ready = [state.address, state.connected, state.active, state.currency].join(' ');
+  // Past prints change when the printer has told them and when a print ends. Their costs follow the currency.
+  const ready = [state.address, state.connected, state.historyKnown, state.active, state.lastPrint?.id, state.currency].join(' ');
   if (ready === lastReady) return;
   lastReady = ready;
-  refresh(loadPrints);
+  refresh(loadHistory);
   refresh(loadTemperatures);
-  setTimeout(() => refresh(loadPrints), HISTORY_SETTLE_MS);
+  setTimeout(() => refresh(loadHistory), HISTORY_SETTLE_MS);
 }
 
 function openEvents() {

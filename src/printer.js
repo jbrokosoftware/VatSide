@@ -157,12 +157,12 @@ export class Printer extends EventEmitter {
     return this.#tasks.get(id);
   }
 
-  /** Past prints, newest first, with their totals. */
+  /** Past prints, newest first, with their totals. They are not `known` before the printer has told them. */
   get history() {
     const tasks = [...this.#tasks.values()]
       .filter((task) => task.id !== this.#activeTaskId)
       .sort((a, b) => (b.startedAt ?? 0) - (a.startedAt ?? 0));
-    return { tasks, totals: totalsOf(tasks) };
+    return { known: this.#historyKnown, tasks, totals: totalsOf(tasks) };
   }
 
   /** The current print's file and layer, or null if it has no readable .goo file. */
