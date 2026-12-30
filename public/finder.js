@@ -11,6 +11,7 @@ import { ofPrinter, pageOf } from './which.js';
 const dialog = $('finder-dialog');
 const NOTES = {
   tested: '',
+  watching: 'Watching prints works. The rest is not tested',
   expected: 'Should work, not tested',
   unknown: 'Not tested',
   filament: 'Filament printer. Only watching works',
