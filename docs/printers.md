@@ -42,11 +42,16 @@ with its name and model as JSON.
 
 Please [open an issue](https://github.com/jbrokosoftware/VatSide/issues), also when
 everything simply works. Attach the report from Printer, Download a printer report. It
-holds the version of VatSide and what your printer sends. Names, addresses, file names and
-IDs are blanked out, but look through it before you post it.
+holds the version of VatSide, and two parts about the same moment and the same print:
 
-Everything else is exactly as the printer sent it. If VatSide corrects a value, such as a
-resin weight that is 1,000 times too high, you see that on the page and not in the report.
+- `shownOnPage`: the values that the page shows, in °C and milliseconds
+- `sentByPrinter`: the values exactly as the printer sent them
+
+They can differ. A Saturn 4 Ultra 16K sends a resin weight that is 1,000 times too high, for
+example, and VatSide corrects it. To see if something is fixed, look at the page or at the
+first part.
+
+Names, addresses, file names and IDs are blanked out, but look through it before you post it.
 
 Start with looking only: set `READ_ONLY=true`, and the app cannot change anything on the
 printer. Before you start a print with the app for the first time, stand next to the

@@ -177,7 +177,7 @@ function sendTemperatures({ temperatures }, res, days) {
   sendJson(res, 200, temperatures.range(days));
 }
 
-/** For bug reports, and for adding printers that nobody here has: what the printer sent, as it sent it. */
+/** For bug reports, and for adding printers that nobody here has. */
 function sendReport({ printer }, res) {
   if (!printer.state.connected) return sendJson(res, 503, { error: 'The printer is not connected' });
   res.writeHead(200, {

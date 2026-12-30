@@ -225,9 +225,9 @@ test('numbers a second printer with the same name', () => withTwo(async ({ start
 test('a printer report says which version of the app made it', () => withTwo(async ({ addresses, start }) => {
   const app = await start({ PRINTER_IP: addresses[0] });
   await app.until((state) => state.connected && state.printer && state.historyKnown);
-  const { app: name, version, attributes } = await app.get('/api/report');
+  const { app: name, version, shownOnPage, sentByPrinter } = await app.get('/api/report');
   assert.deepEqual([name, version], ['vatside', JSON.parse(await readFile(new URL('../package.json', import.meta.url))).version]);
-  assert.equal(attributes.MachineName, 'Mars 5');
+  assert.deepEqual([shownOnPage.printer.model, sentByPrinter.attributes.MachineName], ['ELEGOO Mars 5', 'Mars 5']);
 }));
 
 test('PRINTER_IP sets the printers, in order', () => withTwo(async ({ directory, addresses, start }) => {
