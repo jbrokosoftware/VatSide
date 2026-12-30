@@ -194,7 +194,8 @@ screenshots and as many details as you can**, because most problems cannot be se
 - Screenshots of the page, or a photo of the printer's screen
 - The printer's model and firmware, both on the Printer tab
 - How you run VatSide: Docker or Node.js, and on what computer
-- The log, and the file from Printer, Download a printer report
+- The log, and the file from Printer, Download a printer report. It also says which version of
+  VatSide you have
 
 Issues are public. Look through the pictures and the log first, and leave out webhook addresses
 and anything else private.

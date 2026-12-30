@@ -22,7 +22,7 @@ export const PRINTERS = {
   'mars-5-ultra': { MachineName: 'Mars 5 Ultra', screen: [8520, 4320], plate: [153.36, 77.76, 165] },
   'mars-5': { MachineName: 'Mars 5', screen: [4098, 2560], plate: [143.43, 89.6, 150], camera: false },
   'saturn-4-ultra': { MachineName: 'Saturn 4 Ultra', screen: [11520, 5120], plate: [218.88, 122.88, 220] },
-  'saturn-4-ultra-16k': { MachineName: 'Saturn 4 Ultra 16K', screen: [15120, 6230], plate: [211.68, 118.37, 220], vatTemperature: 28.4 },
+  'saturn-4-ultra-16k': { MachineName: 'Saturn 4 Ultra 16K', screen: [15120, 6230], plate: [211.68, 118.37, 220], vatTemperature: 28.4, weightTimes: 1000 },
 };
 
 const MACHINE = { Idle: 0, Printing: 1 };
@@ -199,7 +199,7 @@ export class DemoPrinter {
       TimeLapseVideoStatus: 0,
       SliceInformation: {
         layer_height: details.layerMm, normal_layer_exposure_time: details.exposureS * 1000, bottom_layer_exposure_time: details.bottomExposureS * 1000,
-        bottom_layer_numbers: 5, total_layer_numbers: details.layers, print_time: details.seconds, volume: details.ml, weight: details.grams, price: details.cost,
+        bottom_layer_numbers: 5, total_layer_numbers: details.layers, print_time: details.seconds, volume: details.ml, weight: details.grams * (this.#kind.weightTimes ?? 1), price: details.cost,
         resin_name: 'Demo grey resin', machine_size_x: x, machine_size_y: y, machine_size_z: z,
       },
       ...fields,

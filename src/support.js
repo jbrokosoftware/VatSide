@@ -41,16 +41,24 @@ const KEEP = new Set([
   'BrandName', 'MachineName', 'FirmwareVersion', 'ProtocolVersion', 'Resolution', 'XYZsize',
   'NetworkStatus', 'SupportFileType', 'Capabilities',
 ]);
+/** The same for what the page shows. These are the app's own words, or in the list above. */
+const KEEP_ON_PAGE = new Set([
+  'model', 'firmware', 'network', 'support', 'screen', 'fileTypes', 'buildSize', 'label',
+  'phase', 'error', 'outcome', 'reason',
+]);
 
 /**
  * What a printer sent, with every name, address and ID blanked out, so it can be
  * posted in public. Unknown fields stay, since those are what a report is for.
  */
-export function anonymous(value, key = '') {
-  if (Array.isArray(value)) return value.map((item) => anonymous(item, key));
+export function anonymous(value, key = '', keep = KEEP) {
+  if (Array.isArray(value)) return value.map((item) => anonymous(item, key, keep));
   if (value && typeof value === 'object') {
-    return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, anonymous(item, name)]));
+    return Object.fromEntries(Object.entries(value).map(([name, item]) => [name, anonymous(item, name, keep)]));
   }
-  if (typeof value !== 'string' || value === '' || KEEP.has(key)) return value;
+  if (typeof value !== 'string' || value === '' || keep.has(key)) return value;
   return `(${value.length} characters)`;
 }
+
+/** The same for values as the page shows them. */
+export const anonymousPage = (value) => anonymous(value, '', KEEP_ON_PAGE);

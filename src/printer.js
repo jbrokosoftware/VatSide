@@ -9,7 +9,7 @@ import { Cmd, SdcpClient } from './sdcp.js';
 import { isFinal, lastEnded, readAttributes, readBuildSize, readStatus, readTask } from './model.js';
 import { Refusal } from './refusal.js';
 import { assess, COOLDOWN_MS } from './readiness.js';
-import { anonymous } from './support.js';
+import { anonymous, anonymousPage } from './support.js';
 import { Kind } from './temperatures.js';
 import { totalsOf } from './totals.js';
 
@@ -174,10 +174,17 @@ export class Printer extends EventEmitter {
     return { taskId, url, layer };
   }
 
-  /** What this printer sends, safe to post in public. For supporting more models. */
+  /**
+   * What the page makes of this printer, and what the printer really sent, safe to
+   * post in public. Both are about the same print: the first one under Past prints.
+   */
   get report() {
-    const [detail] = [...this.#details.values()].filter(Boolean);
-    return anonymous({ attributes: this.#rawAttributes, status: this.#status, pastPrint: detail ?? null });
+    const { printer, phase, error, temperature, filmLayers, timelapse, job } = this.state;
+    const [lastPrint = null] = [...this.history.tasks, ...this.#tasks.values()];
+    return {
+      shownOnPage: anonymousPage({ printer, phase, error, temperature, filmLayers, timelapse, job, lastPrint }),
+      sentByPrinter: anonymous({ attributes: this.#rawAttributes, status: this.#status, lastPrint: this.#details.get(lastPrint?.id) ?? null }),
+    };
   }
 
   /** Names of the sliced files in the printer's storage. */

@@ -1,6 +1,6 @@
 {
   "name": "vatside",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Self-hosted web app for Elegoo resin printers: live camera, 3D view of the print, temperature check, uploads and notifications.",
   "keywords": [
     "elegoo",

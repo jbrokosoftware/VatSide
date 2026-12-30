@@ -70,6 +70,12 @@ for (const [model, { MachineName, screen, plate }] of Object.entries(PRINTERS)) 
       const report = JSON.stringify(printer.report);
       assert.ok(report.includes(MachineName) && report.includes(plate.join('x')));
       for (const secret of [name, 'Demo ', '127.0.0.1']) assert.ok(!report.includes(secret), secret);
+      const { shownOnPage: { lastPrint: shown }, sentByPrinter: { lastPrint: sent } } = printer.report;
+      const [{ startedAt, settings }] = printer.history.tasks;
+      assert.deepEqual([shown.startedAt, sent.BeginTime * 1000], [startedAt, startedAt]);
+      // The 16K sends the weight 1,000 times too high, as the real one does.
+      assert.deepEqual([shown.settings.resinG, Math.round(sent.SliceInformation.weight / settings.resinG)], [settings.resinG, model.endsWith('16k') ? 1000 : 1]);
+      assert.ok(settings.resinG < settings.resinMl * 2);
     } finally {
       printer.stop();
       await demo.close();

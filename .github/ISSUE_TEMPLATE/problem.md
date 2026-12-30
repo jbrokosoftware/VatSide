@@ -20,5 +20,6 @@ better: most problems cannot be seen from here. -->
 
 **Log** (`docker logs vatside`) **and printer report**
 
-<!-- The report is on the page: Printer, Download a printer report. Issues are public, so leave out
-webhook addresses and anything private, also in screenshots. -->
+<!-- The report is on the page: Printer, Download a printer report. It also says which version of
+VatSide you have. Issues are public, so leave out webhook addresses and anything private, also in
+screenshots. -->

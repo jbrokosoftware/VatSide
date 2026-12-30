@@ -22,5 +22,6 @@ title: "Printer: "
 
 **Printer report**
 
-<!-- On the page: Printer, Download a printer report. Drag the file in here. Names, addresses,
-file names and IDs are blanked out, but look through it before you post it. -->
+<!-- On the page: Printer, Download a printer report. Drag the file in here. It also says
+which version of VatSide you have. Names, addresses, file names and IDs are blanked out, but look
+through it before you post it. -->
