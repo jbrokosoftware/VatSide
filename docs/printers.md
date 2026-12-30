@@ -42,8 +42,11 @@ with its name and model as JSON.
 
 Please [open an issue](https://github.com/jbrokosoftware/VatSide/issues), also when
 everything simply works. Attach the report from Printer, Download a printer report. It
-holds what your printer sends. Names, addresses, file names and IDs are blanked out, but
-look through it before you post it.
+holds the version of VatSide and what your printer sends. Names, addresses, file names and
+IDs are blanked out, but look through it before you post it.
+
+Everything else is exactly as the printer sent it. If VatSide corrects a value, such as a
+resin weight that is 1,000 times too high, you see that on the page and not in the report.
 
 Start with looking only: set `READ_ONLY=true`, and the app cannot change anything on the
 printer. Before you start a print with the app for the first time, stand next to the

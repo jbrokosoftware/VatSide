@@ -32,6 +32,8 @@ Do not post webhook addresses, your printer's address or pictures you want to ke
    firmware. "Only the demo" is a fine answer.
 6. If the page looks different, show it in the pull request, on a phone and a PC.
 
+Leave `version` in `package.json` as it is. The owner raises it with every change that is published.
+
 Commit messages start with what they are: `fix:`, `feat:`, `docs:` or `test:`.
 
 ### Rules

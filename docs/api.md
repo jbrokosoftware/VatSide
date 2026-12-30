@@ -48,7 +48,7 @@ An `id` that is not set up any more gives 404.
 | `POST /api/print/start` | **Starts a real print.** `file`, `plateClear` (must be true: you checked the plate), `when` (`now`, or `green` to start when the temperature is green, which is right away if it already is) and `pin` if one is set. Just after an upload the printer is busy, so this can take up to a minute. Answers `waiting`: true if the print is waiting for the temperature |
 | `POST /api/print/unqueue` | Cancels the waiting print, or clears the notice about it |
 | `POST /api/print/pause`, `/resume`, `/stop` | `{ "ok": true }`. **These act on the real printer at once.** Only the page asks for confirmation |
-| `GET /api/report` | What the printer sends, without names, addresses and IDs, for bug reports |
+| `GET /api/report` | For bug reports: the `version` of VatSide, and what the printer sends, uncorrected and without names, addresses and IDs |
 
 Other `POST` requests need `Content-Type: application/json`. They return 403 from another
 website, when `READ_ONLY` is on or for a wrong PIN, 409 when it cannot be done now, and
