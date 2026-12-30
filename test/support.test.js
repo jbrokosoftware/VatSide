@@ -7,9 +7,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { anonymous, anonymousPage, supportFor } from '../src/support.js';
 
-test('knows what is tested, expected and not a resin printer', () => {
+test('knows what is tested, partly tested, expected and not a resin printer', () => {
   assert.equal(supportFor('Mars 5 Ultra'), 'tested');
   assert.equal(supportFor('ELEGOO  Saturn 4 Ultra'), 'expected');
+  assert.equal(supportFor('Saturn 4 Ultra 16K'), 'watching');
   assert.equal(supportFor('Centauri Carbon'), 'filament');
   for (const name of ['Mars 9', '', undefined]) assert.equal(supportFor(name), 'unknown');
 });

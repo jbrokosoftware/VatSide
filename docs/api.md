@@ -16,7 +16,7 @@ An `id` that is not set up any more gives 404.
 |---|---|
 | `GET /api/printers` | `printers`, in the order of the tabs: `id`, `name`, `address`, `connected`, `phase`, `percent` (null when not printing) and `problem` |
 | `POST /api/printers` | Adds the printer at `address`, with an optional `name`, if one answers there. Returns it like the list does. Refused when `PRINTER_IP` is set |
-| `POST /api/printers/find` | Searches the network for about 4 seconds. `printers`, a list of `address`, `name`, `model` and `support` (`tested`, `expected`, `unknown` or `filament`) |
+| `POST /api/printers/find` | Searches the network for about 4 seconds. `printers`, a list of `address`, `name`, `model` and `support` (`tested`, `watching`, `expected`, `unknown` or `filament`) |
 | `POST /api/region` | Saves `timeZone`, such as `Europe/Berlin`, and `currency`, such as `EUR`. Anything left out is kept |
 | `POST /api/alerts` | Saves `webhook`, `discordId` (text, not a number), `offlineMinutes` and `events` (`finished`, `failed`, `stopped`, `paused`, `ready`, `queued` and `offline`, each true or false). Anything left out is kept. Send `null` to remove `webhook` or `discordId` |
 | `POST /api/alerts/test` | Sends a test message with `webhook` and `discordId`, or with the saved ones if they are left out |
