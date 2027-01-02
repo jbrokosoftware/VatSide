@@ -40,6 +40,7 @@ export class Machine extends EventEmitter {
     this.camera = new Camera(config.camera, {
       enable: () => this.printer.enableVideo(),
       disable: () => this.printer.disableVideo(),
+      onLoss: (perSecond) => this.printer.lostVideo(perSecond),
     });
     this.layers = new LayerPictures(directory);
     this.shapes = new Shapes(directory);

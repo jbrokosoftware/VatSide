@@ -100,6 +100,7 @@ V1.5.0 and V1.5.1:
 
 - It never answers an SDCP ping, so the app polls status to know it is alive.
 - It reports only the LED temperature. Vat and chamber are missing.
+- It says that it is on Wi-Fi, but not how strong the signal is.
 - An idle printer still sends the last job's layer numbers.
 - While printing, its record of the print already has an end time, which is a guess.
   The app reads the record again after the print ends.

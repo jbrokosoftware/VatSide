@@ -22,6 +22,7 @@ SDCP protocol, with no cloud and no account.
 - **Upload, print and delete files.** Each one says whether it was printed before. A print can wait until the room is warm enough
 - **More than one printer.** Each has a tab with its name and progress, and its own history and limits
 - **Past prints** with time, resin, cost, time-lapse and why one failed
+- **Connection check**: how fast the printer answers, how much video gets lost and how often the printer was lost, for printers with weak Wi-Fi
 - **Notifications** through Discord, Slack, Home Assistant or any other webhook
 - **An [HTTP API](docs/api.md)** for your own scripts
 
@@ -180,6 +181,7 @@ Put these in `.env` for Docker, or in the environment. Everything else is set on
 | The search finds nothing | Type the address instead. The search cannot reach another network, such as a separate one for smart devices, and a firewall can block the answers |
 | Printer not reachable | From the computer that runs VatSide: `curl -I http://PRINTER:3030` |
 | Everything works except the camera | A firewall has to let UDP through from the printer, on ports 57000 to 57019 |
+| "Weak connection", or the camera is grey, smeared or keeps stopping | Look at Connection in the Printer tab. Move the printer closer to the router or access point, and see [The connection to the printer](docs/using.md#the-connection-to-the-printer) |
 | "The printer counts 2 of 2 camera viewers" | Close other apps that show the camera. If there are none, the printer's camera is stuck. Turn the printer off and on once nothing is printing |
 | No layer or 3D view | It needs a `.goo` file. On the Live tab it only appears during a print |
 
