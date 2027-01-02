@@ -78,6 +78,29 @@ and choose Copy User ID.
 - Times in messages follow the time zone in the Printer tab. The first device that opens the
   page sets it, and you can change it there.
 
+## The connection to the printer
+
+![The Printer tab, with the connection and how often it was lost](images/connection.png)
+
+Printers say that they are on Wi-Fi, but not how strong the signal is. So VatSide shows what it
+notices itself, under "About this printer" in the Printer tab:
+
+| Connection | Meaning |
+|---|---|
+| Good | The printer answers fast, and was not lost in the last hour |
+| Unsteady | It was lost once or twice in the last hour, missed an answer in the last 5 minutes, takes a second or longer, or a little of the video gets lost |
+| Weak | It was lost three times or more in the last hour, misses at least one in five answers, or so much of the video gets lost that the picture is grey or smeared. The top of the page says "Weak connection" too |
+
+- "Connection lost" counts the last 24 hours. It starts again when VatSide does, and then
+  says since when.
+- Open the camera for a minute for the best reading. Lost video is the clearest sign, because
+  everything else is sent again until it arrives. The printers never send lost video again.
+- Turning the printer off counts as lost too, because the app cannot tell the difference.
+- A slow answer can also mean that the printer is busy. For the real signal, look for the
+  printer in the app of your router.
+- A print goes on without a connection, because the file is on the printer. The camera is the
+  first thing to stop.
+
 ## Temperature check
 
 | Colour | Meaning | Default |

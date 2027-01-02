@@ -46,7 +46,7 @@ const KEEP = new Set([
 /** The same for what the page shows. These are the app's own words, or in the list above. */
 const KEEP_ON_PAGE = new Set([
   'model', 'firmware', 'network', 'support', 'screen', 'fileTypes', 'buildSize', 'label',
-  'phase', 'error', 'outcome', 'reason',
+  'phase', 'error', 'outcome', 'reason', 'quality',
 ]);
 
 /**

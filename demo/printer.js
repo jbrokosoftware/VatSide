@@ -63,6 +63,10 @@ export class DemoPrinter {
   /** Every command received, as `[number, data]`. */
   commands = [];
   temperature = 25.8;
+  /** How many watch its camera, by its own count. */
+  viewers = 0;
+  /** True to hear commands and not answer, like a printer with bad Wi-Fi. */
+  isSilent = false;
 
   /**
    * `settleSeconds` is how long it refuses to start a print after an upload, and
@@ -100,9 +104,14 @@ export class DemoPrinter {
     return { Id: 'demo', Data: { Name, MachineName, BrandName, MainboardIP: '127.0.0.1', MainboardID: 'demo', ProtocolVersion, FirmwareVersion, Port: this.#server.address().port } };
   }
 
+  /** Lose every connection. New ones are still accepted. */
+  hangUp() {
+    for (const socket of this.#sockets) socket.destroy();
+  }
+
   close() {
     clearInterval(this.#timer);
-    for (const socket of this.#sockets) socket.destroy();
+    this.hangUp();
     this.#server.closeAllConnections();
     return new Promise((resolve) => this.#server.close(resolve));
   }
@@ -182,7 +191,7 @@ export class DemoPrinter {
       ReleaseFilmMax: 60_000,
       SupportFileType: ['CTB', 'GOO'],
       Capabilities: ['FILE_TRANSFER', 'PRINT_CONTROL', ...(camera ? ['VIDEO_STREAM'] : [])],
-      NumberOfVideoStreamConnected: 0,
+      NumberOfVideoStreamConnected: this.viewers,
       MaximumVideoStreamAllowed: 2,
       DevicesStatus: { LCDStatus: 1, RelaseFilmState: 1, SgStatus: 1, ZMotorStatus: 1, RotateMotorStatus: 1, TempSensorStatusOfUVLED: 1 },
     };
@@ -290,6 +299,7 @@ export class DemoPrinter {
 
   #onMessage(socket, { Data: { Cmd: command, Data: data, RequestID } }) {
     this.commands.push([command, data]);
+    if (this.isSilent) return;
     send(socket, { Data: { Cmd: command, RequestID, Data: this.#answer(command, data) } });
     if (command === 1) send(socket, { Attributes: this.#attributes });
     else if (command < 200) this.#push();

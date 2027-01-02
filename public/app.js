@@ -8,7 +8,7 @@ import { loadTemperatures, renderClimate } from './climate.js';
 import { $, postJson, setText, showProblem } from './dom.js';
 import { setCurrency } from './format.js';
 import { renderFinder } from './finder.js';
-import { renderHealth } from './health.js';
+import { isVideoDamaged, renderHealth } from './health.js';
 import { renderJob } from './job.js';
 import { isUploading, loadFiles, renderFiles } from './files.js';
 import { renderPin } from './pin.js';
@@ -55,7 +55,13 @@ function endSplash() {
   }, Math.max(0, SPLASH_MS - performance.now()));
 }
 
-/** A connected printer is the normal case, so only trouble gets a label. */
+function linkMessage({ connected, address, link }) {
+  if (connected && isVideoDamaged(link)) return 'Weak connection, the picture is damaged';
+  if (connected) return link.quality === 'weak' ? 'Weak connection' : '';
+  return address ? 'Printer offline' : 'No printer yet';
+}
+
+/** A good connection is the normal case, so only trouble gets a label. */
 function showLink(phase, message = '') {
   endSplash();
   document.body.dataset.phase = phase;
@@ -77,7 +83,7 @@ function update(next) {
   state = next;
   renderPrinters(state);
   setCurrency(state.currency);
-  showLink(state.connected ? state.phase : 'offline', state.connected ? '' : state.address ? 'Printer offline' : 'No printer yet');
+  showLink(state.connected ? state.phase : 'offline', linkMessage(state));
   renderJob(state);
   renderClimate(state);
   renderHealth(state);

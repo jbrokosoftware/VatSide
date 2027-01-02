@@ -115,6 +115,15 @@ function sendJson(res, status, body) {
   res.end(JSON.stringify(body));
 }
 
+function whyNoPicture({ state, cameraHold }, error) {
+  // While the printer is away, its viewer count is an old one.
+  if (!state.connected || cameraHold !== null) return error;
+  if (state.link.quality === 'weak') return `${error}. The connection to the printer is weak`;
+  const { now, max } = state.printer?.viewers ?? {};
+  if (!(now >= max)) return error;
+  return `The printer counts ${now} of ${max} camera viewers. If nobody else is watching, its camera is stuck. Turning the printer off and on clears that, once nothing is printing`;
+}
+
 async function sendFrame({ printer, camera }, res, after) {
   if (printer.state.printer?.camera === false) return sendJson(res, 503, { error: 'This printer reports no camera' });
   const result = await camera.next(after);
@@ -122,9 +131,7 @@ async function sendFrame({ printer, camera }, res, after) {
   if (!result) {
     res.writeHead(204, { 'Cache-Control': 'no-store' }).end();
   } else if (result.error) {
-    const { now, max } = printer.state.printer?.viewers ?? {};
-    const stuck = now >= max && printer.cameraHold === null;
-    sendJson(res, 503, { error: stuck ? `The printer counts ${now} of ${max} camera viewers. If nobody else is watching, its camera is stuck. Turning the printer off and on clears that, once nothing is printing` : result.error });
+    sendJson(res, 503, { error: whyNoPicture(printer, result.error) });
   } else {
     res.writeHead(200, {
       'Content-Type': 'image/jpeg',

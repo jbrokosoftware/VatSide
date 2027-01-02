@@ -80,6 +80,7 @@ curl http://localhost:8420/api/state
   "active": false,
   "can": { "pause": false, "resume": false, "stop": false },
   "job": null,
+  "link": { "quality": "good", "answerMs": 42, "videoLost": null, "drops": 0, "since": 1798848000000 },
   "temperature": { "led": 25.4, "vat": null, "chamber": null },
   "readiness": {
     "level": "good", "cause": null, "basis": "now", "celsius": 25.4,
@@ -87,6 +88,11 @@ curl http://localhost:8420/api/state
   }
 }
 ```
+
+`link` is the connection to the printer, also while it is offline. `quality` is `good`, `fair`, `weak`, or null
+before the first answer. `answerMs` is the usual time it takes to answer (null if it does not),
+`videoLost` the packets of camera video lost per second, from the last minute that someone watched (null after
+an hour without a viewer; the picture is damaged from about 1), and `drops` how often it was lost since `since`, a day ago at most.
 
 The example is shortened. The full reply also has printer details, film use and
 errors.

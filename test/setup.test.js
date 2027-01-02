@@ -230,6 +230,27 @@ test('a printer report says which version of the app made it', () => withTwo(asy
   assert.deepEqual([shownOnPage.printer.model, sentByPrinter.attributes.MachineName], ['ELEGOO Mars 5', 'Mars 5']);
 }));
 
+test('says why there is no camera picture, and calls the camera stuck only when it can tell', () => withTwo(async ({ demos: [, saturn], addresses, start }) => {
+  saturn.viewers = 2;
+  const app = await start({ PRINTER_IP: addresses[1], FFMPEG_PATH: '/nowhere/ffmpeg' });
+  const why = async () => (await app.get('/api/camera/frame')).error;
+  await app.until((state) => state.connected && state.printer?.viewers.now === 2 && state.link.quality === 'good');
+  assert.match(await why(), /counts 2 of 2 camera viewers/);
+
+  for (let drops = 1; drops <= 3; drops += 1) {
+    saturn.hangUp();
+    await app.until((state) => state.connected && state.link.drops === drops);
+  }
+  await app.until((state) => state.link.quality === 'weak');
+  assert.match(await why(), /^ffmpeg is not installed on the server\. The connection to the printer is weak$/);
+
+  // The last count it sent is still 2 of 2, but that says nothing now.
+  await saturn.close();
+  const { printer, link } = await app.until((state) => !state.connected);
+  assert.deepEqual([printer.viewers.now, link.drops], [2, 4]);
+  assert.doesNotMatch(await why(), /viewers|weak/);
+}));
+
 test('PRINTER_IP sets the printers, in order', () => withTwo(async ({ directory, addresses, start }) => {
   let app = await start({ PRINTER_IP: addresses.join(', ') });
   const [first, second] = (await app.get('/api/printers')).printers;

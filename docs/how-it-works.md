@@ -26,6 +26,7 @@ The server holds one connection to each printer and shares it with every browser
 | `src/support.js` | What is known about each model, and the printer report |
 | `src/temperatures.js` | Temperature history, saved to disk |
 | `src/sdcp.js` | Connection to the printer |
+| `src/link.js` | How good that connection is |
 | `src/model.js` | Turns printer data into what the page shows |
 | `src/readiness.js` | Temperature check |
 | `src/files.js` | Files on the printer: listing, deleting, and passing on uploads |
@@ -143,6 +144,7 @@ running app does not.
 | Camera as single JPEG frames | Each browser asks for the next frame when it is ready, so a slow phone skips frames and does not lag behind |
 | Camera off when nobody is watching | The printer allows two viewers, so one stays free for the Elegoo app |
 | The app says goodbye to the camera, not ffmpeg | The printer counts a viewer that vanishes until it is switched off and on. ffmpeg vanishes when it is killed or the video stalls, and version 7.0.2 did it every time in our tests |
+| The connection is judged by answers, drops and lost video | Printers do not report their Wi-Fi signal. Answers alone are not enough: a Mars 5 Ultra that lost a fifth of its video still answered in 0.1 s |
 | The search runs only when someone asks | It sends a question to every device on the network |
 | Host networking in Docker | The printer sends video back over UDP to ports on the host, and a search does not get out of Docker's own network |
 | Fixed UDP port range | Keeps a firewall rule small, for a printer on another network |
@@ -201,9 +203,10 @@ They use Node's built-in runner and need no printer, ffmpeg or internet.
 | `test/queue.test.js` | When a waiting print starts, waits or is cancelled, restarts, and never starting twice |
 | `test/region.test.js` | Time zone and currency: saving, refusing nonsense, and what the server's settings do |
 | `test/pin.test.js` | Setting, changing and guessing the PIN |
-| `test/setup.test.js` | The whole app: finding two printers, keeping them apart, naming and removing them, starting and deleting on the right one, a file in 3D before and during its print, `PRINTER_IP`, and moving the data of an older version |
+| `test/setup.test.js` | The whole app: finding two printers, keeping them apart, naming and removing them, starting and deleting on the right one, why there is no camera picture, a file in 3D before and during its print, `PRINTER_IP`, and moving the data of an older version |
 | `test/finder.test.js` | Searching, reading the answers, and which addresses are accepted |
-| `test/camera.test.js` | Cutting the video stream into whole frames, and switching the camera off |
+| `test/camera.test.js` | Cutting the video stream into whole frames, noticing lost video, and switching the camera off |
+| `test/link.test.js` | Judging the connection by answers, drops and lost video, and a printer that goes silent |
 | `test/relay.test.js` | Saying goodbye to the printer's camera, whatever ffmpeg does |
 | `test/goo.test.js` | Decoding layers, refusing damaged ones, showing a layer during the copy |
 | `test/shape.test.js` | Stacking layers into the 3D view |

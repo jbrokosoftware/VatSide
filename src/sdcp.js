@@ -40,7 +40,8 @@ const RECONNECT_MAX_MS = 30_000;
  * V1.5.1 never answers a ping. Polling also keeps the temperature current while
  * the printer is idle, when it pushes nothing on its own.
  *
- * Events: `open`, `close`, `status` (raw Status), `attributes` (raw Attributes).
+ * Events: `open`, `close`, `status` (raw Status), `attributes` (raw Attributes),
+ * `answered` (milliseconds) and `missed` for each time it asks for the status.
  */
 export class SdcpClient extends EventEmitter {
   #url;
@@ -126,12 +127,22 @@ export class SdcpClient extends EventEmitter {
 
   #startPolling(socket) {
     const poll = (cmd) => this.request(cmd).catch(() => {});
+    const pollStatus = async () => {
+      const askedAt = performance.now();
+      try {
+        await this.request(Cmd.Status);
+        this.emit('answered', performance.now() - askedAt);
+      } catch {
+        // A lost connection is not a missing answer. It has its own event.
+        if (socket === this.#socket) this.emit('missed');
+      }
+    };
     poll(Cmd.Attributes);
-    poll(Cmd.Status);
+    pollStatus();
     this.#timers = [
       setInterval(() => {
         if (Date.now() - this.#lastMessageAt > SILENCE_LIMIT_MS) this.#lost(socket);
-        else poll(Cmd.Status);
+        else pollStatus();
       }, POLL_STATUS_MS),
       setInterval(() => poll(Cmd.Attributes), POLL_ATTRIBUTES_MS),
     ];

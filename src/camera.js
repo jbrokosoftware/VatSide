@@ -11,6 +11,7 @@ const FIRST_FRAME_MS = 20_000;
 const STALL_MS = 10_000;
 const RETRY_MS = 3_000;
 const LONG_POLL_MS = 15_000;
+const LOSS_MS = 10_000;
 const MAX_PENDING_BYTES = 8 * 1024 * 1024;
 
 const SOI = Buffer.from([0xff, 0xd8]);
@@ -40,6 +41,23 @@ export class JpegSplitter {
   }
 }
 
+/** Reads ffmpeg's messages: its last error, and how many pieces of the video never arrived. */
+export class FfmpegLog {
+  #pending = '';
+  lastError = '';
+  missed = 0;
+
+  push(chunk) {
+    const lines = (this.#pending + chunk).split(/[\r\n]+/);
+    this.#pending = lines.pop();
+    for (const line of lines) {
+      const [, level, text] = /^(?:\[[^\]]* @ [^\]]*\] )*\[(\w+)\] (.*)$/.exec(line) ?? [];
+      if (level === 'error' || level === 'fatal') this.lastError = text;
+      this.missed += Number(/^RTP: missed (\d+) packets/.exec(text)?.[1] ?? 0);
+    }
+  }
+}
+
 /**
  * Shares the printer's single H.264 stream with every browser as JPEG frames.
  *
@@ -63,12 +81,19 @@ export class Camera {
   #waiters = new Set();
   #error = null;
   #stopSession = null;
+  #onLoss;
+  #lossMs;
 
-  /** `enable` resolves with the RTSP address; `disable` releases the stream. */
-  constructor(options, { enable, disable }) {
+  /**
+   * `enable` resolves with the RTSP address; `disable` releases the stream. While
+   * there is a picture, `onLoss` hears how many packets were lost per second.
+   */
+  constructor(options, { enable, disable, onLoss = () => {}, lossMs = LOSS_MS }) {
     this.#options = options;
     this.#enable = enable;
     this.#disable = disable;
+    this.#onLoss = onLoss;
+    this.#lossMs = lossMs;
   }
 
   /**
@@ -157,7 +182,7 @@ export class Camera {
       command,
       [
         ...first,
-        '-hide_banner', '-loglevel', 'error', '-nostdin',
+        '-hide_banner', '-loglevel', 'repeat+level+warning', '-nostdin',
         // The Mars 5 Ultra's RTSP server refuses TCP. TCP is only a fallback.
         '-rtsp_transport', 'udp+tcp',
         '-min_port', String(rtpPortMin), '-max_port', String(rtpPortMax),
@@ -176,7 +201,8 @@ export class Camera {
       const splitter = new JpegSplitter();
       const startedAt = Date.now();
       let lastFrameAt = 0;
-      let lastLog = '';
+      const log = new FfmpegLog();
+      let countingFrom = 0;
       let failure = null;
 
       // Asked nicely, ffmpeg can hang when no video arrives. The relay tells the
@@ -190,6 +216,11 @@ export class Camera {
       // UDP gives no sign when the printer goes away, so silence is the signal.
       const watchdog = setInterval(() => {
         if (!this.#wanted) return stop();
+        if (countingFrom && Date.now() - countingFrom >= this.#lossMs) {
+          this.#onLoss(log.missed / ((Date.now() - countingFrom) / 1000));
+          log.missed = 0;
+          countingFrom = Date.now();
+        }
         const silentMs = Date.now() - (lastFrameAt || startedAt);
         if (silentMs > (lastFrameAt ? STALL_MS : FIRST_FRAME_MS)) {
           stop(lastFrameAt
@@ -202,11 +233,10 @@ export class Camera {
         const frames = splitter.push(chunk);
         if (!frames.length) return;
         lastFrameAt = Date.now();
+        countingFrom ||= lastFrameAt;
         this.#publish(frames.at(-1));
       });
-      child.stderr.on('data', (chunk) => {
-        lastLog = chunk.toString().trim().split('\n').at(-1) || lastLog;
-      });
+      child.stderr.on('data', (chunk) => log.push(chunk));
       child.on('error', (error) => {
         failure = error.code === 'ENOENT' ? 'ffmpeg is not installed on the server' : error.message;
       });
@@ -214,7 +244,7 @@ export class Camera {
         clearInterval(watchdog);
         this.#stopSession = null;
         if (failure) reject(new Error(failure));
-        else if (this.#wanted) reject(new Error(lastLog || 'The camera stream ended'));
+        else if (this.#wanted) reject(new Error(log.lastError || 'The camera stream ended'));
         else resolve();
       });
     });
